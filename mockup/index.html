@@ -264,15 +264,86 @@ function resizeScene() {
 // ═══════════════════════════════════════════════════════════════════
 // La photo remplit le format (« cover »), agrandie par le zoom autour de l'écran du téléphone,
 // sans jamais découvrir un bord. Rend l'échelle, le coin haut gauche et la taille de la photo rognée.
+// En paysage, la photo garde toute sa hauteur au lieu d'être rognée en haut et en bas :
+// ce qui manque à gauche et à droite est prolongé avec le fond de la photo (voir photoLayer).
 function photoLayout(W, H) {
   const c = mockup.crop, r = mockup.screen;
   const pw = photo.naturalWidth - c * 2, ph = photo.naturalHeight - c * 2;
-  const s = Math.max(W / pw, H / ph) * num("photoZoomSlider");
+  const wide = W > H;
+  const s = (wide ? H / ph : Math.max(W / pw, H / ph)) * num("photoZoomSlider");
+  const cx = W / 2 - (r.x - c + r.w / 2) * s;
   return {
-    s, pw, ph,
-    x: clamp(W / 2 - (r.x - c + r.w / 2) * s, W - pw * s, 0),
+    s, pw, ph, wide,
+    x: wide ? cx : clamp(cx, W - pw * s, 0),
     y: clamp(H / 2 - (r.y - c + r.h / 2) * s, H - ph * s, 0),
   };
+}
+
+// ── Le fond prolongé, pour le paysage ──
+// Pour chaque ligne de la photo, la couleur moyenne de ses 12 px de bord (gauche et droite),
+// adoucie verticalement : une colonne d'un pixel de large, étirée sur les côtés.
+const EDGE_BAND = 12, EDGE_BLUR = 10, EDGE_FADE = 60;   // en px de la photo
+const edgeCache = { src: null, k: null, left: null, right: null };
+function edgeColumns() {
+  const src = photoSource(), k = num("photoContrastSlider");
+  if (edgeCache.left && edgeCache.src === src && edgeCache.k === k) return edgeCache;
+  const c = mockup.crop, w = photo.naturalWidth, h = photo.naturalHeight, ph = h - c * 2;
+  const tmp = document.createElement("canvas");
+  tmp.width = w; tmp.height = h;
+  const t = tmp.getContext("2d", { willReadFrequently: true });
+  t.drawImage(src, 0, 0);
+  const column = (x0) => {
+    const d = t.getImageData(x0, c, EDGE_BAND, ph).data;
+    const rows = new Float32Array(ph * 3);
+    for (let y = 0; y < ph; y++) for (let x = 0; x < EDGE_BAND; x++) {
+      const i = (y * EDGE_BAND + x) * 4;
+      rows[y * 3] += d[i] / EDGE_BAND; rows[y * 3 + 1] += d[i + 1] / EDGE_BAND; rows[y * 3 + 2] += d[i + 2] / EDGE_BAND;
+    }
+    const col = document.createElement("canvas");
+    col.width = 1; col.height = ph;
+    const out = col.getContext("2d"), img = out.createImageData(1, ph);
+    for (let y = 0; y < ph; y++) {
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let j = Math.max(0, y - EDGE_BLUR); j <= Math.min(ph - 1, y + EDGE_BLUR); j++, n++) {
+        r += rows[j * 3]; g += rows[j * 3 + 1]; b += rows[j * 3 + 2];
+      }
+      img.data.set([r / n, g / n, b / n, 255], y * 4);
+    }
+    out.putImageData(img, 0, 0);
+    return col;
+  };
+  Object.assign(edgeCache, { src, k, left: column(c), right: column(w - c - EDGE_BAND) });
+  return edgeCache;
+}
+// La photo et ses côtés prolongés, sur un calque de W × H px (ensuite multiplié sur l'image)
+const layerCanvas = document.createElement("canvas"), fillCanvas = document.createElement("canvas");
+function photoLayer(W, H, L) {
+  for (const cv of [layerCanvas, fillCanvas]) if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const lc = layerCanvas.getContext("2d"), fc = fillCanvas.getContext("2d");
+  lc.setTransform(1, 0, 0, 1, 0, 0);
+  lc.globalCompositeOperation = "source-over";
+  lc.fillStyle = "#fff";
+  lc.fillRect(0, 0, W, H);
+  lc.imageSmoothingQuality = "high";
+  lc.drawImage(photoSource(), mockup.crop, mockup.crop, L.pw, L.ph, L.x, L.y, L.pw * L.s, L.ph * L.s);
+  const { left, right } = edgeColumns();
+  const x0 = L.x, x1 = L.x + L.pw * L.s, F = EDGE_FADE * L.s, ys = L.y, hs = L.ph * L.s;
+  fc.globalCompositeOperation = "source-over";
+  fc.clearRect(0, 0, W, H);
+  if (x0 > 0) fc.drawImage(left, 0, 0, 1, L.ph, 0, ys, x0 + F, hs);
+  if (x1 < W) fc.drawImage(right, 0, 0, 1, L.ph, x1 - F, ys, W - x1 + F, hs);
+  // fondu au raccord : les côtés s'effacent sur les F px du bord de la photo
+  const grad = fc.createLinearGradient(0, 0, W, 0), at = (x) => clamp(x / W, 0, 1);
+  grad.addColorStop(0, "#000");
+  if (x0 > 0) { grad.addColorStop(at(x0), "#000"); grad.addColorStop(at(x0 + F), "rgba(0,0,0,0)"); }
+  else grad.addColorStop(at(0), "rgba(0,0,0,0)");
+  if (x1 < W) { grad.addColorStop(at(x1 - F), "rgba(0,0,0,0)"); grad.addColorStop(at(x1), "#000"); }
+  grad.addColorStop(1, x1 < W ? "#000" : "rgba(0,0,0,0)");
+  fc.globalCompositeOperation = "destination-in";
+  fc.fillStyle = grad;
+  fc.fillRect(0, 0, W, H);
+  lc.drawImage(fillCanvas, 0, 0);
+  return layerCanvas;
 }
 // le rectangle de l'écran dans l'image de sortie
 function screenRect(L) {
@@ -357,7 +428,8 @@ function compose(out, W, H, u) {
 
   // 2. la photo, multipliée : son écran blanc laisse passer le contenu, tout le reste le recouvre
   out.globalCompositeOperation = "multiply";
-  out.drawImage(photoSource(), mockup.crop, mockup.crop, L.pw, L.ph, L.x, L.y, L.pw * L.s, L.ph * L.s);
+  if (L.wide) out.drawImage(photoLayer(W, H, L), 0, 0);
+  else out.drawImage(photoSource(), mockup.crop, mockup.crop, L.pw, L.ph, L.x, L.y, L.pw * L.s, L.ph * L.s);
   out.globalCompositeOperation = "source-over";
 }
 
