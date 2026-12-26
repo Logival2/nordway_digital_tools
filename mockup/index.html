@@ -130,6 +130,7 @@
     <button type="button" data-format="square">1:1</button>
     <button type="button" data-format="portrait">4:5</button>
     <button type="button" data-format="story">9:16</button>
+    <button type="button" data-format="landscape" title="Landscape, 1920 × 1080 px">16:9</button>
   </div>
   <p id="formatInfo"></p>
 
@@ -223,6 +224,7 @@ const FORMATS = {
   din:      { w: 1240, h: 1754 },
   square:   { w: 1080, h: 1080 },
   story:    { w: 1080, h: 1920 },
+  landscape: { w: 1920, h: 1080 }, // 16:9 paysage
 };
 const DEFAULT_FORMAT = "square";
 const FPS = 30;

@@ -144,6 +144,7 @@
     <button type="button" data-format="square">1:1</button>
     <button type="button" data-format="portrait">4:5</button>
     <button type="button" data-format="story">9:16</button>
+    <button type="button" data-format="landscape" title="Landscape, 1920 × 1080 px">16:9</button>
     <button type="button" data-format="banner" data-comps="radar" title="Panoramic banner, 12600 × 1080 px">Banner</button>
   </div>
   <p id="formatInfo"></p>
@@ -233,6 +234,7 @@ const FORMATS = {
   din:      { w: 1240, h: 1754 },
   square:   { w: 1080, h: 1080 },
   story:    { w: 1080, h: 1920 },
+  landscape: { w: 1920, h: 1080 }, // 16:9 paysage
   banner:   { w: 12600, h: 1080 },   // bandeau panoramique, pour Radar seulement
 };
 const DEFAULT_FORMAT = "portrait";

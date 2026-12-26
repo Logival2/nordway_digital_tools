@@ -176,6 +176,7 @@ CHALLENGED.</textarea>
     <button type="button" data-format="square">1:1</button>
     <button type="button" data-format="portrait">4:5</button>
     <button type="button" data-format="story">9:16</button>
+    <button type="button" data-format="landscape" title="Landscape, 1920 × 1080 px">16:9</button>
   </div>
   <p id="formatInfo"></p>
 
@@ -451,6 +452,7 @@ const FORMATS = {
   square:   { w: 1080, h: 1080 }, // 1:1
   portrait: { w: 1080, h: 1350 }, // 4:5 portrait Instagram
   story:    { w: 1080, h: 1920 }, // 9:16 story
+  landscape: { w: 1920, h: 1080 }, // 16:9 paysage
 };
 let currentFormat = "portrait"; // 4:5 Instagram par défaut
 
