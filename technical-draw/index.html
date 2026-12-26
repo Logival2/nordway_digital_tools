@@ -33,6 +33,13 @@
           <option value="flow">Flow</option>
       </select>
     </div>
+    <div class="row" data-comps="network">
+      <label for="networkMotion" title="Weather: the nodes are the Radar pressure centres, carried by the simulated wind. Orbit: a fixed graph whose nodes sway in small loops">Motion</label>
+      <select id="networkMotion" class="asPills">
+        <option value="weather" selected>Weather</option>
+        <option value="orbit">Orbit</option>
+      </select>
+    </div>
     <div class="btnRow">
       <button id="shuffleBtn" type="button" title="Another variant of the same drawing · S">Shuffle</button>
     </div>
@@ -302,15 +309,36 @@ function pill(g, text, x, y, size) {
 // ═══════════════════════════════════════════════════════════════════
 
 // 01 · Network — des étiquettes reliées par des traits épais ; ce sont les centres de pression de Radar, qui dérivent avec la météo
+// Mouvement « Orbit » (celui de Technical draw dans Digital tools) : un graphe fixe, chaque nœud
+// décrit une petite boucle autour de sa place, une ou deux fois par boucle
+function orbitNodes(g) {
+  const { W, H, p, R } = g;
+  const N = Math.round(5 + g.dens * 11);
+  return Array.from({ length: N }, (_, i) => {
+    const a = R() * TAU, r = Math.sqrt(R());
+    const bx = W / 2 + Math.cos(a) * r * W * 0.44, by = H / 2 + Math.sin(a) * r * H * 0.42;
+    const k = 1 + Math.floor(R() * 2), ph = R();
+    return {
+      x: bx + Math.sin(TAU * (p * k + ph)) * W * 0.04,
+      y: by + Math.cos(TAU * (p * k + ph * 1.7)) * H * 0.03,
+      bx, by, word: i, label: g.labels[i % g.labels.length] ?? `N${i}`,
+    };
+  });
+}
+
 function drawNetwork(g) {
   const { c, W, H, p } = g;
-  // les nœuds : exactement les étiquettes de Radar au même instant (même suivi, mêmes mots, mêmes apparitions)
-  const nodes = placeCentres(getWeather(W, H), p, W, H).map((o) => ({ ...o, label: g.labels[o.word % g.labels.length] }));
+  // Weather : les nœuds sont exactement les étiquettes de Radar au même instant (même suivi, mêmes mots, mêmes apparitions)
+  const nodes = $("networkMotion").value === "orbit"
+    ? orbitNodes(g)
+    : placeCentres(getWeather(W, H), p, W, H).map((o) => ({ ...o, label: g.labels[o.word % g.labels.length] }));
   const N = nodes.length;
   // chaque nœud se relie au plus proche de ceux qui ont un mot avant le sien (un arbre), et la densité ajoute des liens fins
   nodes.sort((a, b) => a.word - b.word);
   const edges = [];
-  const near = (i, pool) => pool.map((j) => [Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y), j]).sort((a, b) => a[0] - b[0]);
+  // en Orbit, les liens se calculent sur la place de repos des nœuds : le graphe ne change pas pendant la boucle
+  const px = (n) => n.bx ?? n.x, py = (n) => n.by ?? n.y;
+  const near = (i, pool) => pool.map((j) => [Math.hypot(px(nodes[i]) - px(nodes[j]), py(nodes[i]) - py(nodes[j])), j]).sort((a, b) => a[0] - b[0]);
   for (let i = 1; i < N; i++) edges.push([i, near(i, [...Array(i).keys()])[0][1], true]);
   const extra = Math.round(g.dens * 3);
   for (let i = 0; i < N; i++) {
