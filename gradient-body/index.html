@@ -832,7 +832,7 @@ function drawBlobs(dt) {
   const color = controls.blobColor.value;
   octx.strokeStyle = octx.fillStyle = color;
   octx.lineWidth = Math.max(1, dpr);
-  octx.font = `400 ${11 * dpr}px "Roboto Mono", monospace`; // la mono de l'interface (nordway.css)
+  octx.font = `400 ${11 * dpr}px "Helvetica Neue Roman", Helvetica, Arial, sans-serif`; // la police de données de l'interface (nordway.css)
   octx.textBaseline = "bottom";
 
   const shown = blobs.filter((b) => b.miss === 0).sort((a, b) => a.id - b.id);

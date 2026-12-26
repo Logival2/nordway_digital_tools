@@ -4,7 +4,7 @@
    colonne unique, marges 24 px, filets 2 px, aucun arrondi, le Signal seulement là où il signale.
    ═══════════════════════════════════════════════════════════════════ */
 @font-face { font-family: "Nord Regular"; src: url("../fonts/Nord_pro_regular.ttf") format("truetype"); font-display: swap; }
-@font-face { font-family: "Roboto Mono"; src: url("../fonts/RobotoMono-Variable.ttf") format("truetype"); font-weight: 100 700; font-display: swap; }
+@font-face { font-family: "Helvetica Neue Roman"; src: url("../fonts/HelveticaNeueLTStd-Roman.otf") format("opentype"); font-weight: 400; font-display: swap; }
 
 :root {
   color-scheme: light;
@@ -17,7 +17,7 @@
   --white: #ffffff;
   --signal: #00ff26;
   --display: "Nord Regular", serif;
-  --mono: "Roboto Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --mono: "Helvetica Neue Roman", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --gutter: 24px;
   --top-h: 56px;
 }
@@ -63,7 +63,7 @@ p { margin: 0; max-width: 62ch; }
    (pas de masque CSS : il serait bloqué quand la page est ouverte en double-clic, file://) */
 .mark { display: block; background: url("wordmark-ink.png") center / contain no-repeat; }
 .mark.word { aspect-ratio: 1461 / 335; }
-.mark.seal { aspect-ratio: 491 / 518; background-image: url("sceau-ink.png"); }
+.mark.seal { aspect-ratio: 492 / 518; background-image: url("sceau-ink.png"); }
 .mark.word.signal { background-image: url("wordmark-signal.png"); }
 .mark.word.paper { background-image: url("wordmark-paper.png"); }
 

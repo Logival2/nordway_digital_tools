@@ -65,7 +65,6 @@ CHALLENGED.</textarea>
       <!-- choisir des visuels dans la bibliothèque NORDWAY (sélecteur commun, nordway.js) -->
       <button id="pickAssetsBtn" type="button" data-brand-assets="imageInput" data-kinds="image" data-multiple data-quality="web">From brand assets</button>
       <input id="imageInput" type="file" accept="image/*" multiple hidden />
-      <ul id="imageList"></ul>
     </div>
     <div id="cardCountControl" class="row">
       <label for="cardCountSlider">Cards</label>
@@ -238,7 +237,6 @@ const durationSelect = document.getElementById("durationSelect");
 const transportButtons = Array.from(document.querySelectorAll("#transport button"));
 const importBtn   = document.getElementById("importBtn");
 const imageInput  = document.getElementById("imageInput");
-const imageList   = document.getElementById("imageList");
 
 // Au rechargement, le navigateur restaure les anciens réglages dans les champs :
 // on repart toujours des valeurs écrites dans le HTML (sinon un nouveau défaut ne s'applique pas)
@@ -1083,13 +1081,12 @@ imageInput.addEventListener("change", () => {
   imageInput.value = ""; // permet de réimporter le même fichier
 });
 
-// Ajoute une image à la liste tout de suite (nom visible), puis la charge ;
+// Ajoute une image aux cartes tout de suite, puis la charge ;
 // la carte reste noire le temps du chargement. `source` (fichier importé ou
 // chemin) est gardée pour pouvoir recharger l'image en grand dans la 2e frame.
 function addCardImage(name, source) {
   const entry = { name, bitmap: null, source };
   cardImages.push(entry);
-  renderImageList();
   return loadThumbnail(source)
     .then((bitmap) => { entry.bitmap = bitmap; })
     .catch((err) => console.error(`Unreadable image “${name}”:`, err));
@@ -1131,30 +1128,6 @@ const DEFAULT_IMAGES = [
   "Frame 29.png", "Frame 33.jpg", "gsdgdsg.png", "Ongle vert fluo au symbole géométrique_2.png",
 ];
 DEFAULT_IMAGES.forEach((file) => addCardImage(file, encodeURI(`sources_img/images NB/${file}`)));
-
-function renderImageList() {
-  imageList.replaceChildren(...cardImages.map((entry, i) => {
-    const li = document.createElement("li");
-    const name = document.createElement("span");
-    name.textContent = entry.name;
-    name.title = entry.name;
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.textContent = "×";
-    remove.setAttribute("aria-label", `Supprimer ${entry.name}`);
-    remove.addEventListener("click", () => removeImage(i));
-    li.append(name, remove);
-    return li;
-  }));
-  imageList.hidden = cardImages.length === 0;
-}
-
-function removeImage(i) {
-  cardImages.splice(i, 1);
-  renderImageList();
-}
-
-renderImageList();
 
 textInputs.forEach((input, i) => {
   input.addEventListener("input", () => {

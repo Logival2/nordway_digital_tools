@@ -41,11 +41,11 @@
     <!-- Images : plusieurs à la fois depuis le Finder / l'explorateur, ou déposées sur la page -->
     <input id="imageInput" type="file" multiple accept="image/*" hidden />
     <button id="addImagesBtn" class="cta" type="button">Import images</button>
-    <!-- Brand images : les visuels de la bibliothèque NORDWAY (../brand-assets/web, liste dans brand-images.json) -->
+    <!-- Brand images : les visuels de la bibliothèque NORDWAY (../brand-assets/web, liste dans brand-images.json), chargés par défaut -->
     <button id="fakeImagesBtn" class="cta" type="button">Brand images</button>
     <!-- choisir quelques visuels de la bibliothèque (sélecteur commun, nordway.js) : ils s'ajoutent aux cartes -->
     <button id="pickAssetsBtn" type="button" data-brand-assets="imageInput" data-kinds="image" data-multiple data-quality="web">From brand assets</button>
-    <p class="hint" id="imageInfo">No image: 50 blank cards. Several at once, or drop them on the page.</p>
+    <p class="hint" id="imageInfo">Loading the brand images…</p>
     <div class="row" id="countRow">
       <label for="count">Count</label>
       <input id="count" type="range" min="10" max="200" step="1" value="50" />
@@ -795,7 +795,7 @@ function buildAtlas() {
   ctx.clearRect(0, 0, atlasCanvas.width, atlasCanvas.height);
   ctx.textBaseline = "middle";
   const fs = Math.round(CELL_H * 0.3);
-  ctx.font = `400 ${fs}px "Roboto Mono", Menlo, monospace`;
+  ctx.font = `400 ${fs}px "Helvetica Neue Roman", Helvetica, Arial, sans-serif`;
   const spots = mode === "terrain" ? terrainSpots(n) : null;
   // texte trop long pour la largeur de la carte : coupé, terminé par « … »
   const fit = (text, maxW) => {
@@ -1918,7 +1918,7 @@ function drawCaptions(count) {
   for (const { p, w, i, alpha } of list) {
     // taille du texte, de l'interligne, de l'écart et de la pastille : tout suit fs
     const fs = capSize(w), line = fs * 1.3, gap = fs * 0.55, r = fs * 0.35;
-    octx.font = `400 ${fs.toFixed(2)}px "Roboto Mono", Menlo, monospace`;
+    octx.font = `400 ${fs.toFixed(2)}px "Helvetica Neue Roman", Helvetica, Arial, sans-serif`;
     const x0 = p[0][0], y0 = Math.max(p[0][1], p[1][1]) + gap;
     const spot = spots?.[i];
     const tone = images[i]?.tone;
@@ -1965,7 +1965,7 @@ function drawOverlay(count, hit) {
   const pA = projectCard(instanceData, hit);
   if (!pA) return;
   const ink = inkCss(), dim = inkCss(0.35);
-  octx.font = `400 12px "Roboto Mono", Menlo, monospace`; // même taille que les textes du panneau
+  octx.font = `400 12px "Helvetica Neue Roman", Helvetica, Arial, sans-serif`; // même taille que les textes du panneau
   octx.textBaseline = "middle";
   octx.textAlign = "left";
   octx.lineWidth = 1;
@@ -2282,9 +2282,10 @@ $("clearImagesBtn").addEventListener("click", clearImages);
 // Brand images : remplace les cartes par les visuels NORDWAY (campagne, graphics, produit, objet),
 // dans leurs versions web de la bibliothèque (../brand-assets/web). Un site statique ne liste pas un dossier :
 // les noms viennent de brand-images.json, écrit par brand-assets/build_assets.py.
+// Chargés d'office au départ ; le bouton les remet après un Clear ou des imports.
 const FAKE_DIR = "../brand-assets/web/";
 const FAKE_LIST = "brand-images.json";
-$("fakeImagesBtn").addEventListener("click", async () => {
+async function loadBrandImages() {
   const btn = $("fakeImagesBtn");
   btn.disabled = true;
   try {
@@ -2306,7 +2307,8 @@ $("fakeImagesBtn").addEventListener("click", async () => {
   } finally {
     btn.disabled = false;
   }
-});
+}
+$("fakeImagesBtn").addEventListener("click", loadBrandImages);
 window.addEventListener("dragover", (e) => e.preventDefault());
 window.addEventListener("drop", (e) => {
   e.preventDefault();
@@ -2353,10 +2355,11 @@ setMode(DEFAULT_MODE);
 setRelief(DEFAULT_RELIEF);
 setEnv(DEFAULT_ENV);
 for (const c of cards) c.delay = reducedMotion ? 0 : 0.25 + c.rank * 0.9;
-// légendes en Roboto Mono Medium (déclarée dans style.css), comme les métadonnées des fiches techniques
-document.fonts.load('400 32px "Roboto Mono"').then(buildAtlas, (err) => console.error("Could not load Roboto Mono:", err));
+// légendes en Helvetica Neue Regular (déclarée dans ../ui/nordway.css), comme les métadonnées des fiches techniques
+document.fonts.load('400 32px "Helvetica Neue Roman"').then(buildAtlas, (err) => console.error("Could not load Helvetica Neue:", err));
 canvas.classList.add("ready");
 requestAnimationFrame(frame);
+loadBrandImages(); // par défaut : les visuels de la marque à la place des cartes vierges
 </script>
 </body>
 </html>

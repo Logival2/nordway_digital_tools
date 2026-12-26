@@ -7,7 +7,7 @@
      (point de l'action d'export, focus clavier, squelette de la main) — jamais du texte sur fond clair
    · typo réglée dans les fichiers des polices (fonts/) : ni interlettrage, ni faux gras, ni étirement ajoutés ici
    · deux familles : Nord (Regular, SemiBold, Mono) pour les titres et les phrases,
-     Roboto Mono Regular en capitales pour l'interface et les données
+     Helvetica Neue Regular en capitales pour l'interface et les données
    · aucun arrondi (sauf les cercles), aucune ombre ; filets de 2 px pour la structure, 1 px pour séparer
    · la hiérarchie se fait par la taille, la casse et la famille
    ═══════════════════════════════════════════════════════════════════ */
@@ -29,11 +29,11 @@
   font-weight: 400;
   font-display: swap;
 }
-/* Roboto Mono, fichier variable ; la charte n'utilise que le Regular (400). Licence OFL : fonts/RobotoMono-OFL.txt */
+/* Helvetica Neue Regular (LT Std Roman, ASSETS/TYPO) : interface et données */
 @font-face {
-  font-family: "Roboto Mono";
-  src: url("../fonts/RobotoMono-Variable.ttf") format("truetype");
-  font-weight: 100 700;
+  font-family: "Helvetica Neue Roman";
+  src: url("../fonts/HelveticaNeueLTStd-Roman.otf") format("opentype");
+  font-weight: 400;
   font-display: swap;
 }
 
@@ -50,7 +50,7 @@
 
   /* ── familles ── */
   --display: "Nord Regular", serif;
-  --mono: "Roboto Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --mono: "Helvetica Neue Roman", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --sans: var(--display);  /* police par défaut de l'interface : Nord Regular */
   --title: var(--display);
 
@@ -119,7 +119,7 @@ dialog h3 {
   text-align: left;
   color: var(--text);
 }
-/* Données : Roboto Mono, casse d'origine, chiffres alignés */
+/* Données : Helvetica Neue Regular, casse d'origine, chiffres alignés */
 .mono,
 #readout,
 #formatInfo,

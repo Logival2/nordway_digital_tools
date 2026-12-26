@@ -7,14 +7,17 @@ NORDWAY — Brand assets : reconstruit la bibliothèque à partir du dossier ../
 Ce que le script écrit (les fichiers d'ASSETS ne sont jamais modifiés) :
   · web/<id>.webp     image 1080 px de large, légère : vignettes, aperçu, Image matrice
   · thumb/<id>.webp   image 540 px pour la grille
+                      (un SVG n'a pas de copie : il s'affiche tel quel, à toutes les tailles)
   · assets.js         le manifeste lu par index.html (un script, pas du JSON : la page
                       s'ouvre aussi en double-cliquant, sans serveur)
   · ../image-matrice/brand-images.json   la liste lue par le bouton « Brand images »
 
-Les rubriques suivent les dossiers d'ASSETS, dans l'ordre de FOLDERS ci-dessous.
+Les rubriques suivent les dossiers d'ASSETS, dans l'ordre de FOLDERS ci-dessous ;
+leurs sous-dossiers (LOGO/svg…) sont lus aussi, à la suite.
 """
 from pathlib import Path
 import json, re, unicodedata
+import xml.etree.ElementTree as ET
 
 from PIL import Image
 
@@ -37,9 +40,10 @@ FOLDERS = [
     ("ASSETS/vidéo", "video", "Motion",
      "Short videos, 8 to 12 s."),
     ("TYPO", "typo", "Type",
-     "Nord Regular, Nord SemiBold, Nord Mono and Roboto Mono."),
+     "Nord Regular, Nord SemiBold, Nord Mono and Helvetica Neue."),
 ]
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp"}
+VECTOR_EXT = {".svg"}
 VIDEO_EXT = {".mp4", ".mov", ".webm"}
 FONT_EXT = {".ttf", ".otf", ".woff", ".woff2"}
 
@@ -51,6 +55,16 @@ def slug(text):
 
 def natural(name):
     return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", name)]
+
+
+def svg_size(path):
+    """Largeur et hauteur d'un SVG : ses attributs width / height, sinon sa viewBox."""
+    root = ET.parse(path).getroot()
+    num = lambda v: float(re.match(r"[\d.]+", v).group()) if v and re.match(r"[\d.]+", v) else None
+    w, h = num(root.get("width")), num(root.get("height"))
+    if not (w and h) and root.get("viewBox"):
+        w, h = (float(v) for v in root.get("viewBox").replace(",", " ").split()[2:4])
+    return round(w or 0), round(h or 0)
 
 
 def save_webp(img, dest, width, quality):
@@ -72,11 +86,19 @@ def main():
         if not d.is_dir():
             continue
         items = []
-        for f in sorted((p for p in d.iterdir() if p.is_file()), key=lambda p: natural(p.name)):
+        # les fichiers du dossier, puis ceux de ses sous-dossiers (LOGO/svg…)
+        files = sorted((p for p in d.rglob("*") if p.is_file()),
+                       key=lambda p: (len(p.relative_to(d).parts), natural(p.relative_to(d).as_posix())))
+        for f in files:
             ext = f.suffix.lower()
             rel = "../ASSETS/" + f.relative_to(SRC).as_posix()
             item = {"name": f.stem, "file": f.name, "src": rel, "ext": ext[1:].upper(), "bytes": f.stat().st_size}
-            if ext in IMAGE_EXT:
+            if ext in VECTOR_EXT:
+                # identifiant : le chemin dans le dossier, extension comprise (LOGO_TYPO_BIG.svg ≠ svg/LOGO_TYPO_BIG.svg)
+                aid = f"{gid}-{slug(f.relative_to(d).with_suffix('').as_posix())}-svg"
+                w, h = svg_size(f)
+                item.update(kind="image", id=aid, w=w, h=h, web=rel, thumb=rel, alpha=False)
+            elif ext in IMAGE_EXT:
                 aid = f"{gid}-{slug(f.stem)}"
                 with Image.open(f) as img:
                     item.update(kind="image", id=aid, w=img.width, h=img.height,

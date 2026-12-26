@@ -9,8 +9,9 @@
 <link rel="stylesheet" href="ui/site.css" />
 <!-- Index v2 : moins de texte, mêmes idées — wordmark, sceau interactif + fiche, liste, formats à l'échelle, bandeau coordonnées -->
 <style>
-  .hero { padding-block: 32px 0; }
-  .hero .word { width: 100%; }
+  .hero { padding-block: 32px 0; }   /* pas de barre haute : le wordmark ouvre la page */
+  html { scroll-padding-top: 64px; }
+  .hero .word { width: 100%; height: auto; background: none; }   /* le wordmark en SVG (ui/wordmark-ink.svg), net à toutes les tailles */
   .hero .line { max-width: none; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 12px 0 0; }
 
   /* ── le sceau et la fiche, côte à côte ── */
@@ -82,18 +83,10 @@
 </head>
 <body>
 
-<header class="top">
-  <div class="wrap">
-    <span class="label ink">Digital tools</span>
-    <span class="mark seal" aria-hidden="true"></span>
-    <a class="end label ink" href="brand-assets/">Brand assets →</a>
-  </div>
-</header>
-
 <main>
   <div class="wrap hero">
-    <h1 style="margin:0"><span class="mark word" role="img" aria-label="NORDWAY®"></span></h1>
-    <p class="line label ink"><span>Social images, in the browser</span><span>06 tools + library · PNG · MP4 · v1.0</span></p>
+    <h1 style="margin:0"><img class="mark word" src="ui/wordmark-ink.svg" alt="NORDWAY®" width="1461" height="335" /></h1>
+    <p class="line label ink"><span>Social images, in the browser</span><span>07 tools + library · PNG · MP4 · v1.0</span></p>
   </div>
 
   <!-- le sceau comme navigation : six points, les six outils (la bibliothèque est dans la liste et l'en-tête) -->
@@ -131,7 +124,8 @@
 <script>
 // Un outil de plus : une entrée dans TOOLS (dossier, nom, aperçu 4:5 dans apercu/<dossier>.jpg).
 // Le sceau a six points : seal = sa place (0 à 5, dans le sens des aiguilles d'une montre depuis le haut).
-// Les six places vont aux six outils ; la bibliothèque (Brand assets) n'est que dans la liste, la fiche et l'en-tête.
+// Les six places vont aux six premiers outils ; un outil sans place (Technical draw) et la bibliothèque
+// (Brand assets, Logo charter) ne sont que dans la liste et la fiche.
 const TOOLS = [
   { seal: 0, dossier: "card-ring", nom: "Card ring", kind: "Poster", desc: "A full-width title and a ring of brand images, turned by your hand.", out: "PNG · MP4", fmt: "4:5 · 9:16 · 1:1 · A4" },
   { seal: 1, dossier: "image-matrice", nom: "Image matrice", kind: "Viewer", desc: "The brand images as a 2D index, a sphere, a roll, a space or the Mont Blanc.", out: "Live view", fmt: "Full screen" },
@@ -139,7 +133,9 @@ const TOOLS = [
   { seal: 3, dossier: "gradient-body", nom: "Gradient body", kind: "Camera", desc: "Your silhouette leaves a grainy aura, tagged in Signal green.", out: "Live view", fmt: "Full screen" },
   { seal: 4, dossier: "mockup", nom: "Mockup", kind: "Mockup", desc: "Your image or screen recording in a phone held in silhouette.", out: "PNG · MP4", fmt: "4:5 · 9:16 · 1:1 · A4" },
   { seal: 5, dossier: "type-flyer", nom: "Type flyer", kind: "Poster", desc: "A title from margin to margin, a middle line and a footer: flat black and white, or pressed into a steel plate.", out: "PNG", fmt: "4:5 · 9:16 · 1:1 · A4" },
+  { dossier: "technical-draw", nom: "Technical draw", kind: "Loop", desc: "A network of labels, a field of stream lines or a weather radar sweeping a storm, always moving.", out: "PNG · MP4", fmt: "4:5 · 9:16 · 1:1 · A4" },
   { dossier: "brand-assets", nom: "Brand assets", kind: "Library", lib: true, desc: "Every file of the identity, sorted as in the ASSETS folder.", out: "Original files", fmt: "PNG · JPG · MP4 · TTF" },
+  { dossier: "logo-charter", nom: "Logo charter", kind: "Charter", lib: true, desc: "Brand sheets for the logo: scale, clear space, variants, construction, colourways and a store poster.", out: "PNG · MP4", fmt: "A4 · 1:1 · 4:5 · 9:16" },
 ];
 const pad2 = (n) => String(n).padStart(2, "0");
 const N_TOOLS = TOOLS.filter((t) => !t.lib).length;
@@ -211,7 +207,7 @@ const nodes = TOOLS.map((t, i) => {
 
 // ── la liste : survoler une ligne vise aussi le point du sceau ──
 const rows = TOOLS.map((t, i) => {
-  if (t.lib) {
+  if (t.lib && !TOOLS[i - 1]?.lib) {   // un seul intertitre, avant la première ligne de la bibliothèque
     const sep = document.createElement("li");
     sep.className = "sep label ink";
     sep.textContent = "Library";

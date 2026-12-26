@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Technical draw — NORDWAY Tools</title>
+<!-- interface NORDWAY (charte : Papier / Encre, Nord + Helvetica Neue), puis la mise en page propre à l'outil.
+     Repris de tools_technical_draw_000 des Digital tools : seulement Network et Flow, au Papier et à l'Encre de la marque. -->
+<link rel="icon" href="../ui/favicon.png" />
+<link rel="stylesheet" href="../ui/nordway.css" />
+<link rel="stylesheet" href="style.css" />
+<script defer src="../ui/nordway.js"></script>
+</head>
+<body data-mobile="ok" data-layout="panels">
+
+<!-- Panneau latéral (paramètres) -->
+<aside id="panel">
+
+  <!-- En-tête : retour à l'accueil NORDWAY, titre (dessiné en Nord Regular par nordway.js) -->
+  <header id="panelHead">
+    <p class="eyebrow"><a class="badge backLink" href="../" title="Back to NORDWAY Tools">← NORDWAY Tools</a></p>
+    <h1 class="toolTitle">Technical draw</h1>
+  </header>
+
+  <!-- Composition : deux dessins techniques abstraits, en mouvement et à fond perdu ; Shuffle tire une autre variante -->
+  <div class="section">
+    <h2>Composition</h2>
+    <div class="row">
+      <label for="compSelect">Drawing</label>
+      <select id="compSelect" class="asPills">
+          <option value="network" selected>Network</option>
+          <option value="radar">Radar</option>
+          <option value="flow">Flow</option>
+      </select>
+    </div>
+    <div class="btnRow">
+      <button id="shuffleBtn" type="button" title="Another variant of the same drawing · S">Shuffle</button>
+    </div>
+    <p class="hint" id="seedInfo"></p>
+  </div>
+
+  <!-- Trait : densité, épaisseur, calques transparents, vitesse -->
+  <div class="section">
+    <h2>Drawing</h2>
+    <div class="row"><label for="densitySlider" title="How many nodes, stream lines, echo pixels and wind arrows">Density</label><input id="densitySlider" type="range" min="0" max="1" step="0.01" value="0.78" /></div>
+    <div class="row"><label for="lineSlider" title="Thickness of the lines">Line</label><input id="lineSlider" type="range" min="0.3" max="4" step="0.05" value="0.65" /></div>
+    <div class="row" data-comps="network radar"><label for="ghostSlider" title="Opacity of the secondary lines: links and envelope, grid and range rings">Ghost</label><input id="ghostSlider" type="range" min="0" max="1" step="0.01" value="0.17" /></div>
+    <div class="row"><label for="speedSlider" title="Speed of the motion · 1 = one loop in 12 s">Speed</label><input id="speedSlider" type="range" min="0.25" max="3" step="0.05" value="1.85" /></div>
+  </div>
+
+  <!-- Radar : la palette de l'écho (Thermal de la charte, ou l'encre seule) et les calques de la carte -->
+  <div class="section" data-comps="radar">
+    <h2>Radar</h2>
+    <div class="row">
+      <label for="radarPalette">Echo</label>
+      <select id="radarPalette" class="asPills">
+        <option value="thermal" selected>Thermal</option>
+        <option value="ink">Ink</option>
+      </select>
+    </div>
+    <label class="check" title="A rotating beam; the echoes fade behind it"><input id="sweepCheck" type="checkbox" /><span>Sweep</span></label>
+    <label class="check" title="Pressure lines every 4 hPa"><input id="isobarCheck" type="checkbox" checked /><span>Isobars</span></label>
+    <label class="check" title="Pressure centres named with the Text words"><input id="tagsCheck" type="checkbox" checked /><span>Tags</span></label>
+    <label class="check" title="One wind arrow per cell"><input id="windCheck" type="checkbox" checked /><span>Wind</span></label>
+    <label class="check" title="Title, coordinates, dBZ scale, ranges and bearings"><input id="legendCheck" type="checkbox" /><span>Legends</span></label>
+    <label class="check" title="Coordinate grid"><input id="gridCheck" type="checkbox" checked /><span>Grid</span></label>
+    <label class="check" title="Range rings, crosshair and bearing ticks"><input id="ringsCheck" type="checkbox" checked /><span>Rings</span></label>
+    <label class="check" title="The radar station dot at the centre"><input id="stationCheck" type="checkbox" /><span>Station</span></label>
+  </div>
+
+  <!-- Textes : les étiquettes de Network (et des centres de Radar), séparées par des virgules -->
+  <div class="section" data-comps="network radar">
+    <h2>Text</h2>
+    <div id="textFields">
+      <textarea id="labelsInput" rows="3" maxlength="400" aria-label="Labels" placeholder="Labels, separated by commas">Summit, Ridge, Col, Cairn, Glacier, Route, Base, Relay, Altitude, Bivouac, Crevasse, Signal, Couloir, Moraine, Belay, Traverse</textarea>
+    </div>
+  </div>
+
+  <!-- Papier : l'Encre sur le Papier de la marque, ou l'inverse ; grain d'impression -->
+  <div class="section">
+    <h2>Paper</h2>
+    <div class="row"><label for="bgColorInput" title="Colour of the poster background">Background</label><input id="bgColorInput" type="color" value="#ffffff" aria-label="Background colour" /></div>
+    <label class="check" title="Background colour lines on ink"><input id="invertCheck" type="checkbox" /><span>Invert</span></label>
+    <div class="row"><label for="grainSlider" title="Print grain over the drawing">Grain</label><input id="grainSlider" type="range" min="0" max="1" step="0.01" value="0" /></div>
+  </div>
+
+  <!-- Affichage -->
+  <div class="section collapsed">
+    <h2>Display</h2>
+    <div class="btnRow">
+      <button id="fullscreenBtn" type="button">Full screen · F</button>
+      <button id="hidePanelBtn" type="button">Hide · H</button>
+    </div>
+  </div>
+
+  <footer id="panelFooter">
+    <button id="resetBtn" type="button">Reset</button>
+    <button id="privacyBtn" type="button">Privacy · GDPR</button>
+  </footer>
+</aside>
+
+<!-- Notice de confidentialité (RGPD) -->
+<dialog id="privacyDialog" aria-labelledby="privacyTitle">
+  <h2 id="privacyTitle">Privacy · GDPR</h2>
+
+  <h3>Data controller</h3>
+  <p>Valentin Maynadié — contact: <a href="mailto:valentinmaynadie@gmail.com">valentinmaynadie@gmail.com</a></p>
+
+  <h3>Texts and exports</h3>
+  <p>What you type stays in your browser: nothing is sent anywhere, and everything disappears when you close the page. PNG and MP4 files are made locally.</p>
+
+  <h3>Cookies and tracking</h3>
+  <p>This site uses no cookies, no analytics and no user accounts. Fonts are served with the page.</p>
+
+  <h3>Third-party services</h3>
+  <ul>
+    <li>jsDelivr — MP4 video muxer, when you export a video.</li>
+  </ul>
+  <p>This service receives your IP address, which it needs to send the file.</p>
+
+  <h3>Your rights</h3>
+  <p>This site keeps no personal data. For any question about your rights (access, rectification, erasure, objection), write to the address above. You can also contact the CNIL, the French data protection authority (cnil.fr).</p>
+
+  <form method="dialog">
+    <button type="submit">Close</button>
+  </form>
+</dialog>
+
+<!-- Zone principale : l'affiche -->
+<div id="main">
+  <canvas id="scene" data-crop></canvas>
+</div>
+
+<!-- Panneau de droite, calé en bas : mode, format de l'affiche, lecteur, export (comme Card ring) -->
+<aside id="rightPanel">
+  <!-- Mode de travail : image (export PNG de l'instant affiché) ou vidéo (boucle de 5, 10 ou 15 s, export MP4) -->
+  <div id="modeSwitch" role="group" aria-label="Mode">
+    <button type="button" data-mode="image" aria-pressed="true">Image</button>
+    <button type="button" data-mode="video" aria-pressed="false">Video</button>
+  </div>
+
+  <div id="formatButtons">
+    <button type="button" data-format="din">A4</button>
+    <button type="button" data-format="square">1:1</button>
+    <button type="button" data-format="portrait">4:5</button>
+    <button type="button" data-format="story">9:16</button>
+    <button type="button" data-format="banner" data-comps="radar" title="Panoramic banner, 12600 × 1080 px">Banner</button>
+  </div>
+  <p id="formatInfo"></p>
+
+  <!-- Lecture de la boucle -->
+  <div id="motionControls">
+    <div id="transport">
+      <button type="button" data-action="start" title="Start" aria-label="Start">
+        <svg viewBox="0 0 16 16"><rect x="3" y="3" width="2" height="10"/><polygon points="13,3 13,13 6,8"/></svg>
+      </button>
+      <button type="button" data-action="prev" title="Previous frame" aria-label="Previous frame">
+        <svg viewBox="0 0 16 16"><polygon points="12,3 12,13 4,8"/></svg>
+      </button>
+      <button type="button" data-action="pause" title="Pause · Space" aria-label="Pause">
+        <svg viewBox="0 0 16 16"><rect x="4" y="3" width="3" height="10"/><rect x="9" y="3" width="3" height="10"/></svg>
+      </button>
+      <button type="button" data-action="play" title="Play · Space" aria-label="Play">
+        <svg viewBox="0 0 16 16"><polygon points="4,3 4,13 12,8"/></svg>
+      </button>
+      <button type="button" data-action="next" title="Next frame" aria-label="Next frame">
+        <svg viewBox="0 0 16 16"><polygon points="3,3 3,13 10,8"/><rect x="11" y="3" width="2" height="10"/></svg>
+      </button>
+    </div>
+    <p id="motionTimeLabel">0:00.00 / 0:00.00</p>
+  </div>
+
+  <div class="row" id="durationRow" hidden>
+    <label for="durationSelect">Duration</label>
+    <select id="durationSelect" class="asPills">
+      <option value="5">5 s</option>
+      <option value="10" selected>10 s</option>
+      <option value="15">15 s</option>
+    </select>
+  </div>
+
+  <div id="exportRow">
+    <button id="exportBtn" type="button">Export PNG</button>
+    <button id="exportMp4Btn" type="button" hidden>Export MP4 (10 s)</button>
+  </div>
+</aside>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// Technical draw (NORDWAY) — deux dessins techniques abstraits, Network et Flow, à l'Encre sur le Papier, en mouvement.
+// Chaque composition est une fonction du temps : p, la place dans la boucle (0 à 1),
+// si bien que l'aperçu et l'export MP4 image par image donnent la même animation.
+// Le dessin se fait dans un repère dont le petit côté vaut 800 unités, quel que soit le format.
+// ═══════════════════════════════════════════════════════════════════
+const $ = (id) => document.getElementById(id);
+const num = (id) => Number($(id).value);
+const mod = (a, b) => ((a % b) + b) % b;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const TAU = Math.PI * 2;
+const mainEl = $("main");
+const scene = $("scene");
+const formatButtons = Array.from(document.querySelectorAll("#formatButtons button"));
+const panelFields = Array.from(document.querySelectorAll("#panel input, #panel textarea, #panel select"));
+const FPS = 30;
+const BASE_LOOP = 12;   // une boucle à la vitesse 1, en secondes
+
+// Nord Regular pour les titres et étiquettes, Nord Mono (capitales) pour les chiffres et les données
+const SANS = "Nord Regular", MONO = "Nord Mono";
+for (const [name, file] of [[SANS, "Nord_pro_regular.ttf"], [MONO, "Nord_pro_mono.ttf"]]) {
+  new FontFace(name, `url('../fonts/${file}')`).load()
+    .then((f) => { document.fonts.add(f); dirty = true; })
+    .catch((err) => console.error(`Could not load the ${name} font:`, err));
+}
+
+// Au rechargement, le navigateur restaure les anciens réglages : on repart des valeurs du HTML
+const DEFAULT_SEED = 1;
+let seed = DEFAULT_SEED;
+function resetFields() {
+  for (const el of panelFields) {
+    if (el.type === "checkbox") el.checked = el.defaultChecked;
+    else if (el.tagName === "SELECT") el.value = (Array.from(el.options).find((o) => o.defaultSelected) ?? el.options[0]).value;
+    else el.value = el.defaultValue;
+    el.dispatchEvent(new Event("input"));   // la valeur affichée à côté du curseur suit
+  }
+  seed = DEFAULT_SEED;
+}
+resetFields();
+
+// Formats d'affiche : taille réelle d'export en px
+const FORMATS = {
+  portrait: { w: 1080, h: 1350 },
+  din:      { w: 1240, h: 1754 },
+  square:   { w: 1080, h: 1080 },
+  story:    { w: 1080, h: 1920 },
+  banner:   { w: 12600, h: 1080 },   // bandeau panoramique, pour Radar seulement
+};
+const DEFAULT_FORMAT = "portrait";
+let currentFormat = DEFAULT_FORMAT;
+const SHORT = 800;
+let sceneW = 800, sceneH = 1000;
+const SCENE_MARGIN = 40;
+
+function applyFormat(key) {
+  currentFormat = key;
+  const { w, h } = FORMATS[key];
+  const s = SHORT / Math.min(w, h);
+  sceneW = w * s;
+  sceneH = h * s;
+  formatButtons.forEach((btn) => btn.classList.toggle("active", btn.dataset.format === key));
+  $("formatInfo").textContent = `${w} × ${h} px`;
+  resizeScene();
+}
+function resizeScene() {
+  const k = Math.min((mainEl.clientWidth - SCENE_MARGIN * 2) / sceneW, (mainEl.clientHeight - SCENE_MARGIN * 2) / sceneH);
+  scene.style.width = sceneW * k + "px";
+  scene.style.height = sceneH * k + "px";
+  const dpr = window.devicePixelRatio || 1;
+  scene.width = Math.round(sceneW * k * dpr);
+  scene.height = Math.round(sceneH * k * dpr);
+  dirty = true;
+}
+
+// ── Hasard reproductible : la même graine donne le même dessin ──
+function rng(s) {
+  let a = s >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ── Outils de dessin ──
+function font(c, fam, size) { c.font = `${size}px "${fam}", monospace`; }
+function line(c, x1, y1, x2, y2) { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
+function disc(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
+function ring(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); }
+// un texte en capitales mono
+function mono(g, text, x, y, size, align = "left", base = "middle") {
+  font(g.c, MONO, size);
+  g.c.textAlign = align;
+  g.c.textBaseline = base;
+  g.c.fillText(String(text).toUpperCase(), x, y);
+}
+// une étiquette pleine : case à l'encre, texte au papier (carrée : la charte n'a pas d'arrondi)
+function pill(g, text, x, y, size) {
+  const c = g.c;
+  font(c, MONO, size);
+  const t = String(text).toUpperCase(), w = c.measureText(t).width + size * 1.4, h = size * 1.9;
+  c.fillStyle = g.ink(1);
+  c.fillRect(x - w / 2, y - h / 2, w, h);
+  c.fillStyle = g.paper(1);
+  mono(g, t, x, y + size * 0.05, size, "center");
+  c.fillStyle = g.ink(1);
+}
+// ═══════════════════════════════════════════════════════════════════
+// Les compositions : g = { c, W, H, p, lw, dens, ghost, ink(a), paper(a), R (hasard), labels }
+// ═══════════════════════════════════════════════════════════════════
+
+// 01 · Network — des étiquettes reliées par des traits épais ; ce sont les centres de pression de Radar, qui dérivent avec la météo
+function drawNetwork(g) {
+  const { c, W, H, p } = g;
+  // les nœuds : exactement les étiquettes de Radar au même instant (même suivi, mêmes mots, mêmes apparitions)
+  const nodes = placeCentres(getWeather(W, H), p, W, H).map((o) => ({ ...o, label: g.labels[o.word % g.labels.length] }));
+  const N = nodes.length;
+  // chaque nœud se relie au plus proche de ceux qui ont un mot avant le sien (un arbre), et la densité ajoute des liens fins
+  nodes.sort((a, b) => a.word - b.word);
+  const edges = [];
+  const near = (i, pool) => pool.map((j) => [Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y), j]).sort((a, b) => a[0] - b[0]);
+  for (let i = 1; i < N; i++) edges.push([i, near(i, [...Array(i).keys()])[0][1], true]);
+  const extra = Math.round(g.dens * 3);
+  for (let i = 0; i < N; i++) {
+    const others = near(i, [...Array(N).keys()].filter((j) => j !== i));
+    for (let k = 1; k <= extra && k < others.length; k++) if (others[k][1] > i) edges.push([i, others[k][1], false]);
+  }
+  c.lineCap = "round";
+  // enveloppe en pointillés
+  c.lineWidth = g.lw * 0.6;
+  c.setLineDash([2, 5]);
+  c.strokeStyle = g.ink(g.ghost);
+  c.beginPath();
+  c.ellipse(W / 2, H / 2, W * 0.53, H * 0.5, 0.2 * Math.sin(TAU * p), 0, TAU);
+  c.stroke();
+  c.setLineDash([]);
+  for (const [i, j, main] of edges) {
+    if (i === j) continue;
+    const a = nodes[i], b = nodes[j];
+    c.lineWidth = main ? g.lw * 4 : g.lw * 1.2;
+    c.strokeStyle = g.ink(main ? 1 : g.ghost + 0.15);
+    c.beginPath();
+    c.moveTo(a.x, a.y);
+    if (main) c.lineTo(b.x, b.y);
+    else c.quadraticCurveTo((a.x + b.x) / 2 + (a.y - b.y) * 0.3, (a.y + b.y) / 2 + (b.x - a.x) * 0.3, b.x, b.y);
+    c.stroke();
+  }
+  c.lineCap = "butt";
+  nodes.forEach((nd) => {
+    pill(g, nd.label, nd.x, nd.y, 10);
+    mono(g, String(nd.word + 1).padStart(2, "0"), nd.x, nd.y - 19, 7, "center");
+  });
+}
+
+// 02 · Flow — des lignes de courant dans un champ de vecteurs qui respire, à fond perdu
+function drawFlow(g) {
+  const { c, W, H, p, R } = g, m = -12, a = TAU * p;
+  const f1 = 0.004 + R() * 0.005, f2 = 0.004 + R() * 0.005, ph = R() * TAU;
+  const field = (x, y) => Math.sin(x * f1 + Math.sin(y * f2 + a) * 1.8 + ph) * 2.4 + Math.cos(y * f1 * 0.8 - a) * 1.3;
+  const step = 30 - g.dens * 18, len = 18 + Math.round(g.dens * 14);
+  const path = new Path2D(), dots = new Path2D();
+  for (let y = m; y <= H - m; y += step) for (let x = m; x <= W - m; x += step) {
+    let px = x + (R() - 0.5) * step * 0.7, py = y + (R() - 0.5) * step * 0.7;
+    path.moveTo(px, py);
+    for (let k = 0; k < len; k++) {
+      const ang = field(px, py);
+      const nx = px + Math.cos(ang) * 3, ny = py + Math.sin(ang) * 3;
+      if (nx < m || nx > W - m || ny < m || ny > H - m) break;
+      px = nx; py = ny;
+      path.lineTo(px, py);
+    }
+    dots.moveTo(px + 1.4, py);
+    dots.arc(px, py, 1.4, 0, TAU);
+  }
+  c.lineWidth = g.lw * 0.6;
+  c.stroke(path);
+  c.fill(dots);
+}
+
+// ══ Météo simulée pour Radar ══
+// Un modèle d'eau peu profonde en rotation (le modèle de base de la dynamique de l'atmosphère), sur une grille
+// périodique d'environ 9 000 cases : h, la hauteur de la couche, fait la pression ; le vent (u, v) est poussé par
+// ses pentes et dévié par Coriolis, si bien qu'il tourne autour des creux et des bosses (dépressions, anticyclones).
+// Deux courants-jets d'ouest et d'est ondulent, deviennent instables et lâchent des tourbillons qui dérivent et fusionnent.
+// L'humidité q est transportée par le vent ; là où l'air converge (il monte) et dans les creux, elle condense en pluie r,
+// transportée elle aussi, qui tombe peu à peu : c'est ce que voit le radar.
+// La simulation se calcule une fois par graine et par format : 72 images clés sur la boucle (deux pas chacune).
+// Pour que la boucle se raccorde, son dernier quart se fond dans l'état du début.
+const WX_K = 72, WX_SUB = 2, WX_WARM = 300, WX_DT = 0.7;
+let wxCache = { key: "", wx: null };
+function simulateWeather(seedV, W, H) {
+  // un bandeau très large : plus de cases (un peu moins fines), plus d'ondes, de creux et d'orages
+  const wide = W / H > 2, NC = wide ? 32000 : 9000, nx = Math.max(24, Math.round(Math.sqrt((NC * W) / H))), ny = Math.max(24, Math.round(NC / nx)), n = nx * ny;
+  const R = rng(seedV * 7349 + 11);
+  const G = 1, HM = 0.25, F = 0.035, DRAG = 0.001, RELAX = 0.0006, NU = 0.015, VMAX = 1.1;
+  const t0 = performance.now();
+  // voisins, avec la grille refermée sur elle-même
+  const ip = new Int32Array(n), im = new Int32Array(n), jp = new Int32Array(n), jm = new Int32Array(n);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const k = j * nx + i;
+    ip[k] = j * nx + ((i + 1) % nx); im[k] = j * nx + ((i - 1 + nx) % nx);
+    jp[k] = ((j + 1) % ny) * nx + i; jm[k] = ((j - 1 + ny) % ny) * nx + i;
+  }
+  let u = new Float32Array(n), v = new Float32Array(n), h = new Float32Array(n), q = new Float32Array(n), r = new Float32Array(n);
+  const heq = new Float32Array(n);
+  // l'équilibre : deux jets étroits, l'un vers l'est, l'autre vers l'ouest (la pression saute d'un palier à l'autre,
+  // en marche lissée) ; leur cisaillement les rend instables. Puis des creux et des bosses tirés au hasard
+  const y1 = ny * (0.2 + R() * 0.1), y2 = y1 + ny * 0.5, jw = ny / 16, amp = 0.12 + R() * 0.05;
+  const erf = (x) => { const t = 1 / (1 + 0.3275911 * Math.abs(x)), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; };
+  const SC = wide ? nx / 85 : 1, modes = Math.round((2 + Math.floor(R() * 3)) * SC), wob = R() * TAU;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const m = Math.sin((TAU * modes * i) / nx + wob) * jw * 0.9;   // le jet ondule déjà un peu
+    const dj1 = j - y1 - m, dj2 = j - y2 + m;
+    const w1 = dj1 - Math.round(dj1 / ny) * ny, w2 = dj2 - Math.round(dj2 / ny) * ny;
+    heq[j * nx + i] = amp * (erf(w1 / jw) - erf(w2 / jw)) * 0.5;
+  }
+  h.set(heq);
+  const blobs = Array.from({ length: Math.round((12 + Math.floor(R() * 6)) * SC) }, () => ({ x: R() * nx, y: R() * ny, s: 5 + R() * 9, a: (R() < 0.6 ? -1 : 1) * (0.1 + R() * 0.15) }));
+  const wet = Array.from({ length: Math.round(8 * SC) }, () => ({ x: R() * nx, y: R() * ny, s: 6 + R() * 14, a: 0.15 + R() * 0.3 }));
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const k = j * nx + i;
+    let dh = 0, dq = 0;
+    for (const b of blobs) {
+      const dx = Math.min(Math.abs(i - b.x), nx - Math.abs(i - b.x)), dy = Math.min(Math.abs(j - b.y), ny - Math.abs(j - b.y));
+      dh += b.a * Math.exp(-(dx * dx + dy * dy) / (b.s * b.s));
+    }
+    for (const b of wet) {
+      const dx = Math.min(Math.abs(i - b.x), nx - Math.abs(i - b.x)), dy = Math.min(Math.abs(j - b.y), ny - Math.abs(j - b.y));
+      dq += b.a * Math.exp(-(dx * dx + dy * dy) / (b.s * b.s));
+    }
+    h[k] += dh + (R() - 0.5) * 0.01;
+    q[k] = 0.45 + dq;
+  }
+  // vent de départ en équilibre avec la pression (géostrophique) ; l'écran a l'axe y vers le bas
+  for (let k = 0; k < n; k++) { u[k] = (G * (h[jp[k]] - h[jm[k]])) / (2 * F); v[k] = (-G * (h[ip[k]] - h[im[k]])) / (2 * F); }
+  let u2 = new Float32Array(n), v2 = new Float32Array(n), h2 = new Float32Array(n), q2 = new Float32Array(n), r2 = new Float32Array(n);
+  const dt = WX_DT, cr = Math.cos(F * dt), sr = Math.sin(F * dt);
+  // interpolation cubique (Catmull-Rom) bornée par les quatre cases voisines : transporte sans trop lisser
+  const cub = (p0, p1, p2, p3, t) => p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
+  const xs = new Int32Array(4), ys = new Int32Array(4);
+  function sampleCubic(f, x0, y0, fx, fy) {
+    for (let m = 0; m < 4; m++) { xs[m] = mod(x0 - 1 + m, nx); ys[m] = mod(y0 - 1 + m, ny) * nx; }
+    const r0 = cub(f[ys[0] + xs[0]], f[ys[0] + xs[1]], f[ys[0] + xs[2]], f[ys[0] + xs[3]], fx);
+    const r1 = cub(f[ys[1] + xs[0]], f[ys[1] + xs[1]], f[ys[1] + xs[2]], f[ys[1] + xs[3]], fx);
+    const r2 = cub(f[ys[2] + xs[0]], f[ys[2] + xs[1]], f[ys[2] + xs[2]], f[ys[2] + xs[3]], fx);
+    const r3 = cub(f[ys[3] + xs[0]], f[ys[3] + xs[1]], f[ys[3] + xs[2]], f[ys[3] + xs[3]], fx);
+    const val = cub(r0, r1, r2, r3, fy);
+    const a = f[ys[1] + xs[1]], b = f[ys[1] + xs[2]], c = f[ys[2] + xs[1]], d = f[ys[2] + xs[2]];
+    return clamp(val, Math.min(a, b, c, d), Math.max(a, b, c, d));
+  }
+  function step() {
+    // 1. transport (semi-lagrangien) : chaque case reprend ce qui était à l'amont
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const k = j * nx + i;
+      let x = i - u[k] * dt, y = j - v[k] * dt;
+      x -= Math.floor(x / nx) * nx; y -= Math.floor(y / ny) * ny;
+      const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+      const xa = x0 % nx, xb = (x0 + 1) % nx, ya = (y0 % ny) * nx, yb = ((y0 + 1) % ny) * nx;
+      const a = ya + xa, b = ya + xb, c2 = yb + xa, d = yb + xb;
+      const w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy;
+      u2[k] = sampleCubic(u, x0, y0, fx, fy);
+      v2[k] = sampleCubic(v, x0, y0, fx, fy);
+      h2[k] = sampleCubic(h, x0, y0, fx, fy);
+      q2[k] = q[a] * w00 + q[b] * w10 + q[c2] * w01 + q[d] * w11;
+      r2[k] = r[a] * w00 + r[b] * w10 + r[c2] * w01 + r[d] * w11;
+    }
+    [u, u2] = [u2, u]; [v, v2] = [v2, v]; [h, h2] = [h2, h]; [q, q2] = [q2, q]; [r, r2] = [r2, r];
+    // 2. le vent : la pente de pression, Coriolis (une rotation), un peu de frottement, un peu de diffusion
+    for (let k = 0; k < n; k++) {
+      const uu = u[k] - (dt * G * (h[ip[k]] - h[im[k]])) / 2, vv = v[k] - (dt * G * (h[jp[k]] - h[jm[k]])) / 2;
+      u2[k] = (uu * cr - vv * sr) * (1 - DRAG * dt);
+      v2[k] = (uu * sr + vv * cr) * (1 - DRAG * dt);
+    }
+    for (let k = 0; k < n; k++) {
+      let uu = u2[k] + NU * (u2[ip[k]] + u2[im[k]] + u2[jp[k]] + u2[jm[k]] - 4 * u2[k]);
+      let vv = v2[k] + NU * (v2[ip[k]] + v2[im[k]] + v2[jp[k]] + v2[jm[k]] - 4 * v2[k]);
+      const m = Math.hypot(uu, vv);
+      if (!(m < 1e6)) { uu = 0; vv = 0; } else if (m > VMAX) { uu *= VMAX / m; vv *= VMAX / m; }   // garde-fous : vent borné
+      u[k] = uu; v[k] = vv;
+    }
+    // 3. la pression : ce qui converge s'empile ; rappel lent vers les jets ; l'humidité condense en pluie
+    for (let k = 0; k < n; k++) {
+      const div = (u[ip[k]] - u[im[k]] + v[jp[k]] - v[jm[k]]) / 2;
+      h2[k] = h[k] - dt * HM * div + (heq[k] - h[k]) * RELAX * dt;
+      let qq = q[k] + 0.006 * (0.9 - q[k]) * dt;                                   // évaporation
+      // l'air qui tourne en tourbillon cyclonique monte et sature ; ce tourbillon est emporté par le vent,
+      // la pluie qu'il fait naître aussi : les échos suivent les flèches
+      const zeta = (v[ip[k]] - v[im[k]] - u[jp[k]] + u[jm[k]]) / 2;
+      const qsat = 1.0 - 10 * Math.max(0, zeta);
+      let rr = r[k] * 0.99;                                                            // la pluie tombe lentement : elle a le temps de voyager
+      if (qq > qsat) { const cnd = (qq - qsat) * 0.08; qq -= cnd; rr += cnd; }
+      q2[k] = qq;
+      r2[k] = rr;
+    }
+    for (let k = 0; k < n; k++) {
+      const hh = h2[k] + NU * (h2[ip[k]] + h2[im[k]] + h2[jp[k]] + h2[jm[k]] - 4 * h2[k]);
+      h[k] = hh > -1.2 && hh < 1.2 ? hh : clamp(hh || 0, -1.2, 1.2);
+      q[k] = q2[k] + 0.015 * (q2[ip[k]] + q2[im[k]] + q2[jp[k]] + q2[jm[k]] - 4 * q2[k]);
+      r[k] = Math.min(r2[k], 1);
+      q[k] = clamp(q[k], 0, 1.5);
+    }
+    // des orages naissent çà et là (tirés de la graine) : une bulle d'air humide qui monte
+    for (let tr = 0; tr < Math.round(SC); tr++) if (R() < 0.5) {
+      const bx = Math.floor(R() * nx), by = Math.floor(R() * ny), ba = 0.08 + R() * 0.14;
+      for (let dj = -3; dj <= 3; dj++) for (let di = -3; di <= 3; di++) {
+        const k = mod(by + dj, ny) * nx + mod(bx + di, nx), w = Math.exp(-(di * di + dj * dj) / 3);
+        q[k] += ba * w;
+        h[k] -= ba * w * 0.08;   // un léger creux : l'air y converge
+      }
+    }
+  }
+  const snap = () => ({ h: h.slice(), u: u.slice(), v: v.slice(), r: r.slice() });
+  for (let s = 0; s < WX_WARM; s++) step();
+  const A = [], O = [];
+  for (let k = 0; k < WX_K; k++) { A.push(snap()); for (let s = 0; s < WX_SUB; s++) step(); }
+  const FW = Math.round(WX_K * 0.25);
+  for (let k = 0; k < WX_K; k++) {
+    const B = snap(), w0 = (k - (WX_K - FW)) / FW, w = w0 <= 0 ? 0 : w0 * w0 * (3 - 2 * w0);
+    if (w > 0) for (const f of ["h", "u", "v", "r"]) for (let i = 0; i < n; i++) B[f][i] += (A[k][f][i] - B[f][i]) * w;
+    O.push(B);
+    for (let s = 0; s < WX_SUB; s++) step();
+  }
+  // échelles : la pluie forte (centile 99,5) et le vent fort (centile 95) de toute la boucle
+  const rs = [], ws = [];
+  let hm = 0;
+  for (let k = 0; k < WX_K; k += 4) for (let i = 0; i < n; i += 3) { rs.push(O[k].r[i]); ws.push(Math.hypot(O[k].u[i], O[k].v[i])); hm += O[k].h[i]; }
+  rs.sort((x, y) => x - y); ws.sort((x, y) => x - y);
+  console.log(`Radar: weather simulated in ${Math.round(performance.now() - t0)} ms`);
+  return { nx, ny, n, O, heq, rMax: rs[Math.floor(rs.length * 0.995)] || 1, wMax: ws[Math.floor(ws.length * 0.95)] || 1, hMean: hm / rs.length };
+}
+function getWeather(W, H) {
+  const key = `${seed}|${Math.round((W / H) * 1000)}`;
+  if (wxCache.key !== key) wxCache = { key, wx: simulateWeather(seed, W, H) };
+  return wxCache.wx;
+}
+// l'état de la météo à la phase p : deux images clés interpolées ; s(champ, x, y) lit un champ en coordonnées de page
+// ── Les centres de pression de toute la boucle, repérés puis suivis (calculés une fois par météo) ──
+function centreTracks(wx) {
+  if (wx.tracks) return wx.tracks;
+  const { nx, ny } = wx, K = wx.O.length;
+  const blur = (src, rad) => {
+    const a = new Float32Array(src.length), b = new Float32Array(src.length);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      let s0 = 0; for (let d = -rad; d <= rad; d++) s0 += src[j * nx + mod(i + d, nx)]; a[j * nx + i] = s0 / (2 * rad + 1);
+    }
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      let s0 = 0; for (let d = -rad; d <= rad; d++) s0 += a[mod(j + d, ny) * nx + i]; b[j * nx + i] = s0 / (2 * rad + 1);
+    }
+    return b;
+  };
+  // dans une image : les creux et les bosses qui se détachent de la pression moyenne de leur région
+  const find = (hh) => {
+    const big = blur(blur(hh, 8), 8), an = (i, j) => hh[mod(j, ny) * nx + mod(i, nx)] - big[mod(j, ny) * nx + mod(i, nx)], out = [];
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const v0 = an(i, j);
+      if (Math.abs(v0) < 0.02) continue;
+      let isMin = true, isMax = true;
+      for (let dj = -4; dj <= 4 && (isMin || isMax); dj++) for (let di = -4; di <= 4; di++) {
+        if (!di && !dj) continue;
+        const w0 = an(i + di, j + dj);
+        if (w0 < v0) isMin = false;
+        if (w0 > v0) isMax = false;
+      }
+      const r0 = hh[j * nx + i] - wx.hMean;   // un H reste au-dessus de la normale, un L en dessous
+      if (!((isMin && v0 < 0 && r0 < 0) || (isMax && v0 > 0 && r0 > 0))) continue;
+      // position fine, entre deux cases : le sommet de la parabole qui passe par les voisins
+      const sub = (m1, p1) => { const d = m1 - 2 * v0 + p1; return d ? clamp((m1 - p1) / (2 * d), -0.5, 0.5) : 0; };
+      out.push({ x: i + sub(an(i - 1, j), an(i + 1, j)), y: j + sub(an(i, j - 1), an(i, j + 1)), t: v0 < 0 ? "L" : "H", s: Math.abs(v0) });
+    }
+    return out;
+  };
+  const dist = (a, b) => {
+    let dx = b.x - a.x, dy = b.y - a.y;
+    dx -= Math.round(dx / nx) * nx; dy -= Math.round(dy / ny) * ny;
+    return Math.hypot(dx, dy);
+  };
+  // d'une image à la suivante, chaque centre rejoint le plus proche de même nature
+  const all = [], open = [];
+  for (let k = 0; k < K; k++) {
+    const cs = find(wx.O[k].h), pairs = [];
+    open.forEach((t, ti) => cs.forEach((cc, ci) => { if (cc.t === t.t) { const d = dist(t.last, cc); if (d < 4) pairs.push([d, ti, ci]); } }));
+    pairs.sort((a, b) => a[0] - b[0]);
+    const usedT = new Set(), usedC = new Set(), next = [];
+    for (const [, ti, ci] of pairs) {
+      if (usedT.has(ti) || usedC.has(ci)) continue;
+      usedT.add(ti); usedC.add(ci);
+      const t = open[ti]; t.raw[k] = cs[ci]; t.last = cs[ci]; t.end = k; next.push(t);
+    }
+    cs.forEach((cc, ci) => {
+      if (usedC.has(ci)) return;
+      const t = { t: cc.t, raw: {}, last: cc, start: k, end: k }; t.raw[k] = cc; all.push(t); next.push(t);
+    });
+    open.length = 0; open.push(...next);
+  }
+  // la boucle se referme : un centre encore là à la fin continue celui du début, sous le même mot
+  for (const a of all) if (a.end === K - 1) {
+    let best = null, bd = 4;
+    for (const b of all) if (b.start === 0 && b.t === a.t && b !== a) { const d = dist(a.raw[K - 1], b.raw[0]); if (d < bd) { bd = d; best = b; } }
+    if (best) { a.next = best; best.prev = a; }
+  }
+  // positions lissées sur quelques images, pour un mouvement sans à-coups
+  for (const t of all) {
+    t.life = t.end - t.start + 1;
+    t.str = 0; t.pts = {};
+    let ux = t.raw[t.start].x, uy = t.raw[t.start].y; const un = {};
+    for (let k = t.start; k <= t.end; k++) {
+      const r = t.raw[k]; let dx = r.x - ux, dy = r.y - uy;
+      dx -= Math.round(dx / nx) * nx; dy -= Math.round(dy / ny) * ny;
+      ux += dx; uy += dy; un[k] = [ux, uy]; t.str += r.s;
+    }
+    t.str /= t.life;
+    for (let k = t.start; k <= t.end; k++) {
+      let sx = 0, sy = 0, n = 0;
+      for (let d = -3; d <= 3; d++) if (un[k + d]) { sx += un[k + d][0]; sy += un[k + d][1]; n++; }
+      t.pts[k] = [sx / n, sy / n];
+    }
+  }
+  for (const t of all) { let r = t; while (r.prev && r.prev !== t) r = r.prev; t.root = r; }
+  for (const t of all) t.total = t.life + (t.next && t.next !== t ? t.next.life : 0) + (t.prev && t.prev !== t ? t.prev.life : 0);
+  // on ne garde que les centres qui durent ; les plus durables et les plus marqués ont les premiers mots
+  const list = all.filter((t) => t.total >= 24 && t.str >= 0.03).sort((a, b) => b.total * b.str - a.total * a.str);
+  const words = new Map();
+  list.forEach((t) => { if (!words.has(t.root)) words.set(t.root, words.size); t.word = words.get(t.root); });
+  wx.tracks = { K, nx, ny, list };
+  return wx.tracks;
+}
+
+// ── Où sont les centres suivis à l'instant p : Radar et Network posent leurs étiquettes au même endroit ──
+function placeCentres(wx, p, W, H) {
+  const maxTags = Math.round(7 * Math.max(1, W / H / 1.25));   // un bandeau en montre davantage
+  const tr = centreTracks(wx), T = mod(p, 1) * tr.K, k0 = Math.floor(T) % tr.K, ft = T - Math.floor(T);
+  const shown = [];
+  for (const t of tr.list) {
+    const a = t.pts[k0];
+    const b = k0 + 1 < tr.K ? t.pts[k0 + 1] : t.next?.pts[0];
+    if (!a || !b) continue;
+    let dx = b[0] - a[0], dy = b[1] - a[1];
+    dx -= Math.round(dx / tr.nx) * tr.nx; dy -= Math.round(dy / tr.ny) * tr.ny;   // la page boucle sur elle-même
+    const x = mod((a[0] + dx * ft + 0.5) / tr.nx, 1) * W, y = mod((a[1] + dy * ft + 0.5) / tr.ny, 1) * H;
+    if (x < 40 || x > W - 40 || y < 70 || y > H - 60) continue;
+    if (shown.length >= maxTags || shown.some((o) => Math.hypot(o.x - x, o.y - y) < 80)) continue;   // 7 au plus par page ; les plus durables passent devant
+    shown.push({ x, y, word: t.word });
+  }
+  return shown;
+}
+
+function weatherAt(wx, p, W, H) {
+  const t = mod(p, 1) * WX_K, k0 = Math.floor(t) % WX_K, k1 = (k0 + 1) % WX_K, ft = t - Math.floor(t);
+  const { nx, ny, n } = wx, F0 = wx.O[k0], F1 = wx.O[k1], cur = {};
+  for (const f of ["h", "u", "v", "r"]) { const a = F0[f], b = F1[f], o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = a[i] + (b[i] - a[i]) * ft; cur[f] = o; }
+  const s = (f, x, y) => {
+    let gx = (x / W) * nx - 0.5, gy = (y / H) * ny - 0.5;
+    gx -= Math.floor(gx / nx) * nx; gy -= Math.floor(gy / ny) * ny;
+    const x0 = Math.floor(gx), y0 = Math.floor(gy), fx = gx - x0, fy = gy - y0, xb = (x0 + 1) % nx, ya = y0 * nx, yb = ((y0 + 1) % ny) * nx, a = cur[f];
+    return (a[ya + x0] * (1 - fx) + a[ya + xb] * fx) * (1 - fy) + (a[yb + x0] * (1 - fx) + a[yb + xb] * fx) * fy;
+  };
+  return { cur, s };
+}
+
+// 03 · Radar — une vraie météo simulée (voir simulateWeather), vue comme sur un écran radar : la pluie en pixels
+// quantifiés, révélée par un faisceau qui tourne ; isobares, L / H, vents et anneaux de portée par-dessus.
+// six niveaux d'écho, du plus faible au plus fort : seuils, valeurs en dBZ, couleurs Thermal de la charte NORDWAY
+const RADAR_STEPS = [0.16, 0.3, 0.44, 0.58, 0.72, 0.86];
+const RADAR_DBZ = [5, 15, 25, 35, 45, 55];
+const RADAR_THERMAL = [["#4f6dff", 0.3], ["#4f6dff", 0.7], ["#00ff26", 1], ["#ff8a14", 1], ["#ff2a55", 1], ["#0a0a0a", 1]];
+const RADAR_INK = [0.1, 0.22, 0.38, 0.58, 0.8, 1];
+function drawRadar(g) {
+  const { c, W, H, p } = g, a = TAU * p, S = Math.min(W, H);
+  const thermal = $("radarPalette").value === "thermal";
+  const sweepOn = $("sweepCheck").checked, legendOn = $("legendCheck").checked;
+  const gridOn = $("gridCheck").checked, ringsOn = $("ringsCheck").checked;
+  // la météo simulée à cet instant de la boucle : pluie, pression, vent, lus en coordonnées de page
+  const wx = getWeather(W, H), { cur, s } = weatherAt(wx, p, W, H);
+  const echo = (x, y) => clamp(Math.pow(Math.max(0, s("r", x, y)) / wx.rMax, 0.6) * 0.95, 0, 1);
+  const pressure = (x, y) => 1013 + (s("h", x, y) - wx.hMean) * 60;
+  const windAt = (x, y) => {
+    const vx = s("u", x, y), vy = s("v", x, y), m = Math.hypot(vx, vy) || 1e-6;
+    return [vx / m, vy / m, (m / wx.wMax) * 4];
+  };
+  // la station radar au centre de la page (un bandeau en aligne plusieurs, comme une mosaïque de radars) ;
+  // chaque faisceau fait deux tours par boucle, décalé de ses voisins
+  const nSt = W / H > 2 ? Math.max(2, Math.round(W / (H * 2.4))) : 1;
+  const stations = Array.from({ length: nSt }, (_, i) => ({ x: (W * (i + 0.5)) / nSt, y: H / 2, sa: 2 * a - Math.PI / 2 + i * 1.7 }));
+  const ax = stations[0].x, ay = H / 2;
+  const near = (x) => stations[clamp(Math.floor((x / W) * nSt), 0, nSt - 1)];
+  // derrière le faisceau de la station la plus proche, l'écho s'efface (1 = le faisceau vient de passer)
+  const fadeAt = (x, y) => { if (!sweepOn) return 1; const st = near(x); return 0.3 + 0.7 * Math.exp(-mod(st.sa - Math.atan2(y - st.y, x - st.x), TAU) / 2.2); };
+  const levelOf = (e) => { let lv = -1; while (lv < 5 && e >= RADAR_STEPS[lv + 1]) lv++; return lv; };
+  // ── l'écho en pixels : un tracé par niveau et par degré d'effacement ──
+  const cs = lerp(10, 3.5, g.dens), paths = new Map();
+  for (let y = 0; y < H; y += cs) for (let x = 0; x < W; x += cs) {
+    const lv = levelOf(echo(x + cs / 2, y + cs / 2));
+    if (lv < 0) continue;
+    const k = lv * 6 + Math.round(fadeAt(x + cs / 2, y + cs / 2) * 5);
+    if (!paths.has(k)) paths.set(k, new Path2D());
+    paths.get(k).rect(x, y, cs + 0.4, cs + 0.4);
+  }
+  for (const [k, path] of paths) {
+    const lv = Math.floor(k / 6), fade = (k % 6) / 5;
+    if (thermal) { c.fillStyle = RADAR_THERMAL[lv][0]; c.globalAlpha = RADAR_THERMAL[lv][1] * fade; }
+    else { c.fillStyle = g.ink(RADAR_INK[lv] * fade); c.globalAlpha = 1; }
+    c.fill(path);
+  }
+  c.globalAlpha = 1;
+  // ── le quadrillage des coordonnées, à fond perdu ──
+  const gs = S / 8;
+  c.lineWidth = g.lw * 0.4;
+  c.strokeStyle = g.ink(g.ghost * 0.8);
+  const grid = new Path2D();
+  for (let x = mod(ax, gs); x < W; x += gs) { grid.moveTo(x, 0); grid.lineTo(x, H); }
+  for (let y = mod(ay, gs); y < H; y += gs) { grid.moveTo(0, y); grid.lineTo(W, y); }
+  if (gridOn) c.stroke(grid);
+  // ── le balayage : une traîne qui s'efface derrière le faisceau ──
+  if (sweepOn) for (const { x: ax, y: ay, sa } of stations) {
+    c.save();
+    if (nSt > 1) { c.beginPath(); c.rect(ax - W / nSt / 2, 0, W / nSt, H); c.clip(); }   // chaque faisceau reste dans sa part du bandeau
+    const trail = 0.9, cg = c.createConicGradient(sa - trail, ax, ay);
+    cg.addColorStop(0, g.ink(0));
+    cg.addColorStop(trail / TAU, g.ink(0.16));
+    cg.addColorStop(trail / TAU + 0.0005, g.ink(0));
+    cg.addColorStop(1, g.ink(0));
+    c.fillStyle = cg;
+    c.fillRect(0, 0, W, H);
+    c.strokeStyle = g.ink(1);
+    c.lineWidth = g.lw * 1.2;
+    line(c, ax, ay, ax + Math.cos(sa) * S * 2, ay + Math.sin(sa) * S * 2);
+    c.restore();
+  }
+  // ── les anneaux de portée, le réticule et les caps ──
+  const rr = S * 0.13;
+  if (ringsOn) for (const { x: ax, y: ay } of stations) {
+    c.strokeStyle = g.ink(g.ghost + 0.25);
+    c.lineWidth = g.lw * 0.6;
+    for (let k = 1; k <= 7; k++) ring(c, ax, ay, rr * k);
+    c.setLineDash([2, 4]);
+    if (ax === stations[0].x) line(c, 0, ay, W, ay);
+    line(c, ax, 0, ax, H);
+    c.setLineDash([]);
+    c.strokeStyle = g.ink(1);
+    for (let deg = 0; deg < 360; deg += 10) {
+      const t = (deg * Math.PI) / 180 - Math.PI / 2, l = deg % 30 ? 5 : 11, r0 = rr * 3;
+      line(c, ax + Math.cos(t) * r0, ay + Math.sin(t) * r0, ax + Math.cos(t) * (r0 + l), ay + Math.sin(t) * (r0 + l));
+      if (legendOn && deg % 30 === 0) { c.fillStyle = g.ink(1); mono(g, String(deg).padStart(3, "0"), ax + Math.cos(t) * (r0 + 22), ay + Math.sin(t) * (r0 + 22), 7, "center"); }
+    }
+    if (legendOn) for (let k = 1; k <= 4; k++) tag(g, `${k * 40} KM`, ax + rr * k + 4, ay - 8, 7);
+  }
+  // ── les isobares : la pression simulée, une ligne tous les 4 hPa (carrés marchants) ──
+  if ($("isobarCheck").checked) {
+    const st = 12, nx = Math.ceil(W / st) + 1, ny = Math.ceil(H / st) + 1, P = new Float32Array(nx * ny);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) P[j * nx + i] = pressure(i * st, j * st);
+    const iso = new Path2D();
+    for (let L = 952; L <= 1072; L += 4) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      const v = [P[j * nx + i], P[j * nx + i + 1], P[(j + 1) * nx + i + 1], P[(j + 1) * nx + i]];
+      const cor = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], pts = [];
+      for (const [e0, e1] of [[0, 1], [1, 2], [3, 2], [0, 3]]) {
+        if ((v[e0] < L) === (v[e1] < L)) continue;
+        const t = (L - v[e0]) / (v[e1] - v[e0]);
+        pts.push([lerp(cor[e0][0], cor[e1][0], t) * st, lerp(cor[e0][1], cor[e1][1], t) * st]);
+      }
+      for (let k = 0; k + 1 < pts.length; k += 2) { iso.moveTo(...pts[k]); iso.lineTo(...pts[k + 1]); }
+    }
+    c.strokeStyle = g.ink(1);
+    c.lineWidth = g.lw * 0.7;
+    c.stroke(iso);
+  }
+  if ($("tagsCheck").checked) {
+    // les centres de pression suivis d'image en image : chacun garde son mot du début à la fin de sa vie
+    const shown = placeCentres(wx, p, W, H);
+    // chaque centre porte un mot de la liste de Network, dans la même étiquette ; la pression dessous
+    shown.forEach(({ x, y, word }) => {
+      pill(g, g.labels[word % g.labels.length], x, y, 10);
+      c.fillStyle = g.paper(1);
+      c.fillRect(x - 16, y + 11, 32, 11);
+      c.fillStyle = g.ink(1);
+      mono(g, Math.round(pressure(x, y)), x, y + 17, 7, "center");
+    });
+  }
+  // ── le vent simulé ──
+  if ($("windCheck").checked) {
+    c.strokeStyle = g.ink(1);
+    c.fillStyle = g.ink(1);
+    // une flèche par case, longue comme le vent est fort
+    const ws = lerp(64, 30, g.dens), heads = new Path2D(), shafts = new Path2D();
+    for (let y = ws / 2; y < H; y += ws) for (let x = ws / 2; x < W; x += ws) {
+      const [ux, uy, m] = windAt(x, y), len = clamp(m * ws * 0.16, 4, ws * 0.8);
+      const x0 = x - (ux * len) / 2, y0 = y - (uy * len) / 2, x1 = x + (ux * len) / 2, y1 = y + (uy * len) / 2;
+      shafts.moveTo(x0, y0); shafts.lineTo(x1, y1);
+      const hs = 2.5 + g.lw, an = Math.atan2(uy, ux);
+      heads.moveTo(x1 + ux * hs * 0.4, y1 + uy * hs * 0.4);
+      heads.lineTo(x1 + Math.cos(an + 2.6) * hs, y1 + Math.sin(an + 2.6) * hs);
+      heads.lineTo(x1 + Math.cos(an - 2.6) * hs, y1 + Math.sin(an - 2.6) * hs);
+      heads.closePath();
+    }
+    c.lineWidth = g.lw * 0.6;
+    c.stroke(shafts);
+    c.fill(heads);
+  }
+  // ── la station et les légendes, sur des réserves de papier ──
+  if ($("stationCheck").checked) for (const { x: ax, y: ay } of stations) {
+    c.fillStyle = g.paper(1);
+    disc(c, ax, ay, 6);
+    c.fillStyle = g.ink(1);
+    disc(c, ax, ay, 3.5);
+  }
+  if (!legendOn) return;   // sans légendes : la carte seule
+  tag(g, "Radar — reflectivity — simulated", 24, 30, 9);
+  tag(g, `45°55′N 6°52′E — T+${(p * 60).toFixed(1).padStart(4, "0")} min`, 24, 46, 9);
+  const lx = 24, ly = H - 34, sw = 22;
+  RADAR_DBZ.forEach((v, i) => {
+    c.fillStyle = g.paper(1);
+    c.fillRect(lx + i * sw - 2, ly - 2, sw + (i === 5 ? 4 : 0), 26);
+    if (thermal) { c.globalAlpha = RADAR_THERMAL[i][1]; c.fillStyle = RADAR_THERMAL[i][0]; }
+    else c.fillStyle = g.ink(RADAR_INK[i]);
+    c.fillRect(lx + i * sw, ly, sw, 9);
+    c.globalAlpha = 1;
+    c.fillStyle = g.ink(1);
+    mono(g, v, lx + i * sw, ly + 17, 7);
+  });
+  tag(g, "dBZ", lx + 6 * sw + 8, ly + 4, 7);
+}
+// un texte en capitales sur une réserve de papier
+function tag(g, text, x, y, size, align = "left") {
+  const c = g.c;
+  font(c, MONO, size);
+  const w = c.measureText(String(text).toUpperCase()).width;
+  c.fillStyle = g.paper(1);
+  c.fillRect((align === "left" ? x : x - w) - 4, y - size, w + 8, size * 2);
+  c.fillStyle = g.ink(1);
+  mono(g, text, x, y, size, align);
+}
+
+const COMPS = { network: drawNetwork, flow: drawFlow, radar: drawRadar };
+
+// ── Grain d'impression : une texture de bruit, posée par-dessus ──
+const grainTile = (() => {
+  const t = document.createElement("canvas");
+  t.width = t.height = 256;
+  const c = t.getContext("2d"), d = c.createImageData(256, 256), r = rng(7);
+  for (let i = 0; i < d.data.length; i += 4) {
+    const v = r() < 0.5 ? 0 : 255;
+    d.data[i] = d.data[i + 1] = d.data[i + 2] = v;
+    d.data[i + 3] = Math.floor(r() * 90);
+  }
+  c.putImageData(d, 0, 0);
+  return t;
+})();
+
+// ── Une image W × H px au temps t (s) ──
+function textState() {
+  const labels = $("labelsInput").value.split(",").map((s) => s.trim()).filter(Boolean);
+  return { labels: labels.length ? labels : ["A", "B"] };
+}
+function compose(c, Wpx, Hpx, t) {
+  const u = Wpx / sceneW, T = loopLength();
+  const inv = $("invertCheck").checked;
+  // Encre #0A0A0A de la charte NORDWAY sur un fond au choix (blanc par défaut) ; Invert les échange
+  const hex = $("bgColorInput").value, bgRGB = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(",");
+  const inkRGB = inv ? bgRGB : "10,10,10", paperRGB = inv ? "10,10,10" : bgRGB;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalAlpha = 1;
+  c.fillStyle = `rgb(${paperRGB})`;
+  c.fillRect(0, 0, Wpx, Hpx);
+  c.setTransform(u, 0, 0, u, 0, 0);
+  const comp = $("compSelect").value;
+  const g = {
+    c, W: sceneW, H: sceneH, p: mod(t / T, 1),
+    lw: num("lineSlider"), dens: num("densitySlider"), ghost: num("ghostSlider"),
+    ink: (a) => `rgba(${inkRGB},${clamp(a, 0, 1)})`, paper: (a) => `rgba(${paperRGB},${clamp(a, 0, 1)})`,
+    R: rng(seed * 7919 + Object.keys(COMPS).indexOf(comp) * 104729),
+    ...textState(),
+  };
+  c.lineJoin = "round";
+  c.fillStyle = g.ink(1);
+  c.strokeStyle = g.ink(1);
+  COMPS[comp](g);
+  c.setLineDash([]);
+  const grain = num("grainSlider");
+  if (grain > 0) {
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = grain;
+    c.fillStyle = c.createPattern(grainTile, "repeat");
+    c.fillRect(0, 0, Wpx, Hpx);
+    c.globalAlpha = 1;
+  }
+}
+
+// ── Lecteur : une horloge commune aux deux modes (comme Card ring) ──
+// Image : la boucle naturelle (12 s à la vitesse 1), export PNG de l'instant affiché.
+// Vidéo : une boucle de 5, 10 ou 15 s ; le mouvement est légèrement accéléré ou ralenti pour qu'un nombre
+// entier de boucles y tienne, si bien que le MP4 se raccorde.
+const loopLength = () => BASE_LOOP / num("speedSlider");
+const sceneCtx = scene.getContext("2d");
+const durationSelect = $("durationSelect");
+const modeButtons = Array.from(document.querySelectorAll("#modeSwitch button"));
+const transportButtons = Array.from(document.querySelectorAll("#transport button"));
+let motionMode = false, motionPlaying = true, motionTime = 0, dirty = true, exporting = false;
+const clipLength = () => (motionMode ? Number(durationSelect.value) : loopLength());
+function animTime(s) {
+  if (!motionMode) return s;
+  const T = loopLength(), D = clipLength();
+  return (s * Math.max(1, Math.round(D / T)) * T) / D;
+}
+const mp4Label = () => `Export MP4 (${durationSelect.value} s)`;
+function formatTime(seconds) {
+  const m = Math.floor(seconds / 60);
+  return `${m}:${(seconds - m * 60).toFixed(2).padStart(5, "0")}`;
+}
+let last = performance.now();
+function loop(nowMs) {
+  const dt = Math.min(0.1, Math.max(0, (nowMs - last) / 1000));
+  last = nowMs;
+  if (!exporting) {
+    if (motionPlaying) motionTime = mod(motionTime + dt, clipLength());
+    else motionTime = mod(motionTime, clipLength());
+    if (motionPlaying || dirty) {
+      compose(sceneCtx, scene.width, scene.height, animTime(motionTime));
+      dirty = false;
+    }
+    $("motionTimeLabel").textContent = `${formatTime(motionTime)} / ${formatTime(clipLength())}`;
+  }
+  requestAnimationFrame(loop);
+}
+function setMode(mode) {
+  motionMode = mode === "video";
+  modeButtons.forEach((btn) => btn.setAttribute("aria-pressed", String(btn.dataset.mode === mode)));
+  $("exportMp4Btn").hidden = !motionMode;
+  $("durationRow").hidden = !motionMode;
+  $("exportBtn").hidden = motionMode;
+  motionTime = 0;
+  setMotionPlaying(true);
+}
+function setMotionPlaying(playing) {
+  motionPlaying = playing;
+  dirty = true;
+  transportButtons.forEach((btn) => {
+    const action = btn.dataset.action;
+    btn.classList.toggle("active", (action === "play" && playing) || (action === "pause" && !playing));
+  });
+}
+modeButtons.forEach((btn) => btn.addEventListener("click", () => setMode(btn.dataset.mode)));
+const FRAME = 1 / FPS;
+transportButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    switch (btn.dataset.action) {
+      case "start": motionTime = 0; break;
+      case "prev": setMotionPlaying(false); motionTime = mod(motionTime - FRAME, clipLength()); break;
+      case "pause": setMotionPlaying(false); break;
+      case "play": setMotionPlaying(true); break;
+      case "next": setMotionPlaying(false); motionTime = mod(motionTime + FRAME, clipLength()); break;
+    }
+    dirty = true;
+  });
+});
+durationSelect.addEventListener("change", () => {
+  motionTime = 0;
+  dirty = true;
+  $("exportMp4Btn").textContent = mp4Label();
+});
+
+// ── Contrôles ──
+const showSeed = () => { $("seedInfo").textContent = `Variant ${String(seed).padStart(4, "0")}`; };
+for (const el of panelFields) {
+  el.addEventListener("input", () => { dirty = true; });
+  el.addEventListener("change", () => { dirty = true; });
+}
+const shuffle = () => { seed = 1 + Math.floor(Math.random() * 9999); showSeed(); dirty = true; };
+$("shuffleBtn").addEventListener("click", shuffle);
+formatButtons.forEach((btn) => btn.addEventListener("click", () => applyFormat(btn.dataset.format)));
+window.addEventListener("resize", resizeScene);
+const togglePanel = () => { document.body.classList.toggle("panel-hidden"); resizeScene(); };
+const toggleFullscreen = () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen?.();
+};
+$("fullscreenBtn").addEventListener("click", toggleFullscreen);
+$("hidePanelBtn").addEventListener("click", togglePanel);
+window.addEventListener("keydown", (e) => {
+  if (e.target.closest?.("input, textarea, select") || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === "h") togglePanel();
+  else if (k === "f") toggleFullscreen();
+  else if (k === "s") shuffle();
+  else if (e.code === "Space") { e.preventDefault(); setMotionPlaying(!motionPlaying); }
+});
+// le panneau ne montre que les réglages qui jouent sur le dessin choisi (data-comps : les dessins où ils servent)
+function showCompControls() {
+  const comp = $("compSelect").value;
+  for (const el of document.querySelectorAll("#panel [data-comps], #rightPanel [data-comps]")) el.hidden = !el.dataset.comps.split(" ").includes(comp);
+  // un format réservé à d'autres dessins revient au format par défaut
+  const fb = formatButtons.find((b) => b.dataset.format === currentFormat);
+  if (fb?.hidden) applyFormat(DEFAULT_FORMAT);
+}
+// les réglages par défaut propres à chaque dessin : l'épaisseur de trait, et la densité (Flow plus clairsemé)
+const LINE_DEFAULT = { network: 0.65, flow: 1.2, radar: 1 };
+const DENSITY_DEFAULT = { network: 0.78, flow: 0.12, radar: 0.78 };
+let lastComp = $("compSelect").value;
+function applyCompDefaults() {
+  const comp = $("compSelect").value;
+  if (comp === lastComp) return;
+  lastComp = comp;
+  for (const [id, table] of [["lineSlider", LINE_DEFAULT], ["densitySlider", DENSITY_DEFAULT]]) {
+    const el = $(id);
+    if (table[comp] === undefined) continue;
+    el.value = table[comp];
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+}
+$("compSelect").addEventListener("change", () => { applyCompDefaults(); showCompControls(); });
+$("compSelect").addEventListener("input", () => { applyCompDefaults(); showCompControls(); });
+$("resetBtn").addEventListener("click", () => {
+  resetFields();
+  showCompControls();
+  showSeed();
+  applyFormat(DEFAULT_FORMAT);
+});
+const privacyDialog = $("privacyDialog");
+$("privacyBtn").addEventListener("click", () => privacyDialog.showModal());
+
+// ── Export PNG : l'instant affiché, recalculé à la taille réelle du format ──
+function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function renderFull(t) {
+  const { w, h } = FORMATS[currentFormat];
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  compose(canvas.getContext("2d"), w, h, t);
+  return canvas;
+}
+const fileBase = () => `nordway-technical-draw-${$("compSelect").value}-${currentFormat}`;
+$("exportBtn").addEventListener("click", () => {
+  const { w, h } = FORMATS[currentFormat];
+  renderFull(animTime(motionTime)).toBlob((blob) => downloadBlob(blob, `${fileBase()}-${w}x${h}.png`), "image/png");
+});
+
+// ── Export MP4 : la boucle vidéo (5, 10 ou 15 s), image par image à son temps exact ──
+// Firefox donne une description avcC fautive (l'en-tête de NAL des SPS / PPS en double) :
+// on la reconstruit depuis les SPS / PPS de l'image clé (comme dans Card ring)
+function fixAvcDescription(chunk, meta) {
+  if (!meta?.decoderConfig) return meta;
+  const data = new Uint8Array(chunk.byteLength);
+  chunk.copyTo(data);
+  const view = new DataView(data.buffer);
+  const sps = [], pps = [];
+  for (let p = 0; p + 4 <= data.length; ) {
+    const len = view.getUint32(p);
+    if (len === 0 || p + 4 + len > data.length) break;
+    const nal = data.subarray(p + 4, p + 4 + len);
+    if ((nal[0] & 31) === 7) sps.push(nal);
+    if ((nal[0] & 31) === 8) pps.push(nal);
+    p += 4 + len;
+  }
+  if (!sps.length || !pps.length) return meta;
+  const bytes = [1, sps[0][1], sps[0][2], sps[0][3], 0xff, 0xe0 | sps.length];
+  for (const nal of sps) bytes.push(nal.length >> 8, nal.length & 255, ...nal);
+  bytes.push(pps.length);
+  for (const nal of pps) bytes.push(nal.length >> 8, nal.length & 255, ...nal);
+  return { ...meta, decoderConfig: { ...meta.decoderConfig, description: new Uint8Array(bytes) } };
+}
+const exportMp4Btn = $("exportMp4Btn");
+// un encodeur est-il vraiment capable de ce format ? (isConfigSupported peut répondre oui puis l'encodeur refuser) :
+// on le configure et on lui fait coder une image vide
+async function probeEncoder(config) {
+  try {
+    let failed = false;
+    const enc = new VideoEncoder({ output: () => {}, error: () => { failed = true; } });
+    enc.configure(config);
+    const cv = new OffscreenCanvas(config.width, config.height);
+    cv.getContext("2d").fillRect(0, 0, 1, 1);
+    const vf = new VideoFrame(cv, { timestamp: 0 });
+    enc.encode(vf, { keyFrame: true });
+    vf.close();
+    await enc.flush();
+    enc.close();
+    return !failed;
+  } catch {
+    return false;
+  }
+}
+const avcConfig = (w, h, level, bitrate) => ({ codec: `avc1.42e0${level}`, width: w, height: h, bitrate, framerate: FPS, avc: { format: "avc" } });
+async function exportMP4() {
+  if (!("VideoEncoder" in window)) throw new Error("this browser can't encode video (use Chrome or Edge).");
+  exportMp4Btn.disabled = true;
+  exportMp4Btn.textContent = "Export… 0 %";
+  const { Muxer, ArrayBufferTarget } = await import("https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/+esm");
+  const { w, h } = FORMATS[currentFormat];
+  // H.264 Baseline sans images B, niveau 5.1 jusqu'au A4 (1240×1754). Le bandeau (12600×1080) sort toujours
+  // en 5 vidéos de 2520×1080 côte à côte, à raccorder au montage (aucun encodeur courant n'accepte 12600 px de large)
+  const big = w * h > 1240 * 1754;
+  let tiles;
+  if (!big) tiles = [{ x: 0, w, mux: "avc", config: avcConfig(w, h, "33", 12_000_000) }];
+  else {
+    const n = 5, tw = w / n, config = avcConfig(tw, h, "33", 16_000_000);
+    if (!(await probeEncoder(config))) throw new Error(`video encoding at ${tw}×${h} isn't supported by this browser (export a PNG instead).`);
+    tiles = Array.from({ length: n }, (_, i) => ({ x: i * tw, w: tw, mux: "avc", config }));
+  }
+  // un encodeur et un fichier par pièce ; chaque image est calculée une seule fois puis découpée
+  let encodeError = null;
+  for (const t of tiles) {
+    t.muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: t.mux, width: t.w, height: h, frameRate: FPS }, fastStart: "in-memory" });
+    t.encoder = new VideoEncoder({
+      output: (chunk, meta) => t.muxer.addVideoChunk(chunk, t.mux === "avc" ? fixAvcDescription(chunk, meta) : meta),
+      error: (e) => { encodeError = e; },
+    });
+    t.encoder.configure(t.config);
+    if (tiles.length > 1) { t.canvas = document.createElement("canvas"); t.canvas.width = t.w; t.canvas.height = h; }
+  }
+  exporting = true;
+  const D = clipLength(), total = Math.round(D * FPS), frameDuration = 1e6 / FPS;
+  for (let i = 0; i < total; i++) {
+    if (encodeError) throw encodeError;
+    const canvas = renderFull(animTime(i / FPS));
+    for (const t of tiles) {
+      let src = canvas;
+      if (t.canvas) { t.canvas.getContext("2d").drawImage(canvas, t.x, 0, t.w, h, 0, 0, t.w, h); src = t.canvas; }
+      const vf = new VideoFrame(src, { timestamp: i * frameDuration, duration: frameDuration });
+      t.encoder.encode(vf, { keyFrame: i % FPS === 0 });
+      vf.close();
+      while (t.encoder.encodeQueueSize > 4) await new Promise((r) => setTimeout(r, 0));
+    }
+    exportMp4Btn.textContent = `Export… ${Math.round(((i + 1) / total) * 100)} %`;
+    if (i % 5 === 0) await new Promise((r) => setTimeout(r, 0));
+  }
+  for (const t of tiles) await t.encoder.flush();
+  if (encodeError) throw encodeError;
+  tiles.forEach((t, k) => {
+    t.encoder.close();
+    t.muxer.finalize();
+    const part = tiles.length > 1 ? `-part${k + 1}of${tiles.length}-x${t.x}` : "";
+    setTimeout(() => downloadBlob(new Blob([t.muxer.target.buffer], { type: "video/mp4" }), `${fileBase()}-${t.w}x${h}-${D}s${part}.mp4`), k * 400);
+  });
+  if (tiles.length > 1) alert(`The banner is saved as ${tiles.length} videos of ${tiles[0].w} × ${h} px, to place side by side (left to right: part 1 to ${tiles.length}). The browser may ask you to allow several downloads.`);
+}
+exportMp4Btn.addEventListener("click", () => {
+  exportMP4().catch((err) => {
+    console.error(err);
+    alert("MP4 export failed: " + err.message);
+  }).finally(() => {
+    exporting = false;
+    exportMp4Btn.disabled = false;
+    exportMp4Btn.textContent = mp4Label();
+    dirty = true;
+  });
+});
+
+showSeed();
+applyFormat(currentFormat);
+showCompControls();
+setMode("image");
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

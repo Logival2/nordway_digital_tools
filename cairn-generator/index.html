@@ -22,23 +22,14 @@
     <h1 class="toolTitle">Cairn<br>generator</h1>
   </header>
 
-  <!-- Typo : un calque à plat, posé sur la forme (jamais écrit dans la forme) -->
+  <!-- Logo : le logotype NORDWAY (../ui/wordmark.png), un calque à plat posé sur la forme (jamais dans la forme) -->
   <div class="section">
-    <h2>Type</h2>
-    <label class="check"><input id="typeToggle" type="checkbox" checked /> Show type</label>
-    <textarea id="textInput" rows="2" maxlength="200">NORDWAY</textarea>
-    <div class="row">
-      <label for="fontSelect">Font</label>
-      <select id="fontSelect" class="asPills">
-        <option value="Nord Regular">NORD REGULAR</option>
-        <option value="Nord SemiBold" selected>NORD SEMIBOLD</option>
-        <option value="Nord Mono">NORD MONO</option>
-      </select>
-    </div>
-    <div class="row"><label for="typeSizeSlider" title="Height of the letters, in fraction of the page">Size</label><input id="typeSizeSlider" type="range" min="0.03" max="0.4" step="0.005" value="0.09" /></div>
+    <h2>Logo</h2>
+    <label class="check"><input id="typeToggle" type="checkbox" checked /> Show logo</label>
+    <div class="row"><label for="typeSizeSlider" title="Height of the logo, in fraction of the page">Size</label><input id="typeSizeSlider" type="range" min="0.03" max="0.4" step="0.005" value="0.09" /></div>
     <label class="check"><input id="storesToggle" type="checkbox" checked /> Store addresses</label>
     <div class="swatches">
-      <input id="typeColorInput" type="color" value="#000000" title="Type" aria-label="Type colour" />
+      <input id="typeColorInput" type="color" value="#000000" title="Logo and addresses" aria-label="Logo colour" />
     </div>
   </div>
 
@@ -203,8 +194,6 @@ const palInputs = Array.from(document.querySelectorAll(".palColor"));
 // Tous les réglages : lus à la volée, remis par défaut avec Reset
 const controls = {
   typeOn: $("typeToggle"),
-  text: $("textInput"),
-  font: $("fontSelect"),
   typeSize: $("typeSizeSlider"),
   typeColor: $("typeColorInput"),
   stores: $("storesToggle"),
@@ -830,36 +819,41 @@ function drawStoreBlocks(ctx, w, h) {
   ctx.restore();
 }
 
-// ── Calque typo : dessiné en 2D à la taille du rendu, centré, puis posé par la dernière passe ──
+// ── Calque typo : le logotype NORDWAY (noir sur transparent, teinté à la couleur choisie), centré,
+//    et les adresses ; dessiné en 2D à la taille du rendu, puis posé par la dernière passe ──
+const logoImg = new Image();
+logoImg.onload = () => { typeKey = ""; };   // redessine dès que le logo est chargé
+logoImg.src = "../ui/wordmark.png";
+const tintCanvas = document.createElement("canvas");
+const tintCtx = tintCanvas.getContext("2d");
 const typeCanvas = document.createElement("canvas");
 const tctx = typeCanvas.getContext("2d");
 const typeTex = gl.createTexture();
 let typeKey = "";
 function updateTypeTexture(w, h) {
-  const key = [w, h, controls.text.value, controls.font.value, num("typeSize"), controls.typeColor.value, on("stores"), on("typeOn")].join("|");
+  const key = [w, h, logoImg.complete && logoImg.naturalWidth, num("typeSize"), controls.typeColor.value, on("stores"), on("typeOn")].join("|");
   if (key === typeKey) return;
   typeKey = key;
   typeCanvas.width = w;
   typeCanvas.height = h;
   tctx.clearRect(0, 0, w, h);
-  const mingliu = controls.font.value === "Nord Mono";
-  const lines = (mingliu ? controls.text.value.toUpperCase() : controls.text.value).split("\n");
-  let size = num("typeSize") * h;
-  const font = (s) => `${s}px "${controls.font.value}", "Nord Regular", serif`;
-  tctx.font = font(size);
-  // jamais plus large que la page (marge de 6 %)
-  const widest = Math.max(1, ...lines.map((l) => tctx.measureText(l).width));
-  if (widest > w * 0.88) { size *= (w * 0.88) / widest; tctx.font = font(size); }
-  tctx.fillStyle = tctx.strokeStyle = controls.typeColor.value;
-  tctx.textAlign = "center";
-  tctx.textBaseline = "alphabetic";
-  tctx.lineJoin = "round";
-  const capH = tctx.measureText("H").actualBoundingBoxAscent;
-  const lh = size * 0.9;
-  if (on("typeOn")) lines.forEach((line, i) => {
-    const y = h / 2 + (i - (lines.length - 1) / 2) * lh + capH / 2;
-    tctx.fillText(line, w / 2, y);
-  });
+  if (on("typeOn") && logoImg.complete && logoImg.naturalWidth) {
+    // hauteur choisie, jamais plus large que la page (marge de 6 %)
+    let lh = num("typeSize") * h;
+    let lw = lh * logoImg.naturalWidth / logoImg.naturalHeight;
+    if (lw > w * 0.88) { lh *= (w * 0.88) / lw; lw = w * 0.88; }
+    lw = Math.max(1, Math.round(lw)); lh = Math.max(1, Math.round(lh));
+    // teinte : le logo, puis la couleur seulement là où il est opaque
+    tintCanvas.width = lw;
+    tintCanvas.height = lh;
+    tintCtx.imageSmoothingQuality = "high";
+    tintCtx.drawImage(logoImg, 0, 0, lw, lh);
+    tintCtx.globalCompositeOperation = "source-in";
+    tintCtx.fillStyle = controls.typeColor.value;
+    tintCtx.fillRect(0, 0, lw, lh);
+    tintCtx.globalCompositeOperation = "source-over";
+    tctx.drawImage(tintCanvas, Math.round((w - lw) / 2), Math.round((h - lh) / 2));
+  }
   if (on("stores")) {
     tctx.fillStyle = tctx.strokeStyle = controls.typeColor.value;
     drawStoreBlocks(tctx, w, h);
