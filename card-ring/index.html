@@ -90,6 +90,16 @@ CHALLENGED.</textarea>
       <button id="gradientReverseBtn" type="button" title="Flips the gradient: top ↔ bottom">Swap</button>
       <button id="gradientNegativeBtn" type="button" title="Replaces each colour with its complement">Negative</button>
     </div>
+  </div>
+
+  <!-- Éléments : affiche ou masque chaque calque graphique de l'affiche -->
+  <div class="section">
+    <h2>Elements</h2>
+    <label class="check" for="showBigText"><input id="showBigText" class="layerToggle" type="checkbox" checked /> Top text</label>
+    <label class="check" for="showPosterLines"><input id="showPosterLines" class="layerToggle" type="checkbox" checked /> Side texts</label>
+    <label class="check" for="showCards"><input id="showCards" class="layerToggle" type="checkbox" checked /> Cards</label>
+    <label class="check" for="showLogo"><input id="showLogo" class="layerToggle" type="checkbox" checked /> Logo</label>
+    <label class="check" for="showFooter"><input id="showFooter" class="layerToggle" type="checkbox" checked /> Footer note</label>
     <div id="gridControl">
       <label class="check" for="gridToggle"><input id="gridToggle" type="checkbox" /> Grid</label>
     </div>
@@ -697,7 +707,7 @@ function drawBackground() {
 function drawScene() {
   drawBackground();
 
-  drawBigText(); // au second plan : derrière les cartes, le logo et les autres textes
+  if (layerOn.showBigText) drawBigText(); // au second plan : derrière les cartes, le logo et les autres textes
 
   const cx = sceneW / 2;
   const cy = sceneH / 2;
@@ -711,7 +721,7 @@ function drawScene() {
   const total = partial > 0.01 ? fullCards + 1 : fullCards;
   const step = (Math.PI * 2) / cardCount;
 
-  for (let i = 0; i < total; i++) {
+  for (let i = 0; layerOn.showCards && i < total; i++) {
     // la carte se déplace le long de l'anneau...
     const a = spin + i * step;
     const x = cx + Math.cos(a) * radius;
@@ -730,7 +740,7 @@ function drawScene() {
     }
   }
 
-  if (logoBitmap) {
+  if (logoBitmap && layerOn.showLogo) {
     // bitmap déjà à la taille écran : on le pose pile sur un pixel physique
     const logoW = logoBitmap.width / pixelScale;
     const logoH = logoBitmap.height / pixelScale;
@@ -739,8 +749,8 @@ function drawScene() {
     sctx.drawImage(logoBitmap, lx, ly, logoW, logoH);
   }
 
-  drawPosterLines();
-  drawFooterNote();
+  if (layerOn.showPosterLines) drawPosterLines();
+  if (layerOn.showFooter) drawFooterNote();
   if (showGrid) drawGrid();
 }
 
@@ -1163,6 +1173,14 @@ gridToggle.addEventListener("change", () => {
   showGrid = gridToggle.checked;
 });
 
+// Éléments : un interrupteur par calque (texte haut, textes latéraux, cartes, logo, mention)
+const layerToggles = [...document.querySelectorAll(".layerToggle")];
+const layerOn = {};
+layerToggles.forEach((box) => {
+  layerOn[box.id] = box.checked;
+  box.addEventListener("change", () => { layerOn[box.id] = box.checked; });
+});
+
 // Fond en dégradé : la barre d'aperçu montre le dégradé de gauche (haut) à droite (bas)
 function updateGradientUI() {
   gradColorInputs.forEach((input, i) => {
@@ -1229,6 +1247,7 @@ resetBtn.addEventListener("click", () => {
 
   showGrid = DEFAULT_SHOW_GRID;
   gridToggle.checked = DEFAULT_SHOW_GRID;
+  layerToggles.forEach((box) => { box.checked = true; layerOn[box.id] = true; });
 
   gradientOn = DEFAULT_GRADIENT_ON;
   gradientColors = [...DEFAULT_GRADIENT_COLORS];
