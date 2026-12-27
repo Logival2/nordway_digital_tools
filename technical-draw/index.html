@@ -1169,6 +1169,10 @@ exportMp4Btn.addEventListener("click", () => {
   });
 });
 
+// ?drawing=radar dans l'adresse : ouvre l'outil directement sur ce dessin (pour l'intégrer dans un site)
+const urlDrawing = new URLSearchParams(location.search).get("drawing");
+if (Object.hasOwn(COMPS, urlDrawing ?? "")) { $("compSelect").value = urlDrawing; applyCompDefaults(); }
+
 showSeed();
 applyFormat(currentFormat);
 showCompControls();
