@@ -24,8 +24,17 @@
   <div class="section">
     <h2>Text</h2>
     <div id="textFields">
-      <textarea class="posterLine" placeholder="Columns 1-2" rows="2" maxlength="400">NORDWAY</textarea>
-      <textarea class="posterLine" placeholder="Columns 4-5" rows="2" maxlength="400">RUNNING</textarea>
+      <!-- une ligne « NORDWAY » est dessinée avec le logo NORDWAY® -->
+      <textarea class="posterLine" placeholder="Columns 1-2" title="A line reading NORDWAY is drawn as the NORDWAY® logo" rows="2" maxlength="400">NORDWAY</textarea>
+      <textarea class="posterLine" placeholder="Columns 4-5" title="A line reading NORDWAY is drawn as the NORDWAY® logo" rows="2" maxlength="400">RUNNING</textarea>
+    </div>
+    <div id="sideFontControl" class="row">
+      <label for="sideFontSelect">Side font</label>
+      <select id="sideFontSelect" class="asPills">
+        <option value="Nord Regular">NORD REGULAR</option>
+        <option value="Nord SemiBold" selected>NORD SEMIBOLD</option>
+        <option value="Nord Mono">NORD MONO</option>
+      </select>
     </div>
     <!-- Bloc de texte haut : 5 colonnes, taille ajustée automatiquement à la largeur -->
     <div id="bigTextControl">
@@ -34,7 +43,7 @@ EXIST TO BE
 CHALLENGED.</textarea>
     </div>
     <div id="bigFontControl" class="row">
-      <label for="bigFontSelect">Font</label>
+      <label for="bigFontSelect">Top font</label>
       <select id="bigFontSelect" class="asPills">
         <option value="Nord Regular">NORD REGULAR</option>
         <option value="Nord SemiBold" selected>NORD SEMIBOLD</option>
@@ -352,6 +361,12 @@ for (const [name, url] of Object.entries(BIG_FONT_FILES)) {
     console.error(`Could not load the ${name} font:`, err);
   });
 }
+
+// Logo NORDWAY® (vectoriel) : remplace le mot « NORDWAY » dans les textes latéraux
+const wordmarkImg = new Image();
+wordmarkImg.src = "../ui/wordmark-ink.svg";
+const WORDMARK = { w: 1461, h: 335, capTop: 7, capBottom: 329 }; // haut et bas des capitales dans le tracé
+const isWordmark = (line) => /^nordway®?$/i.test(line.trim()) && wordmarkImg.complete && wordmarkImg.naturalWidth > 0;
 
 // Logo affiché en petit au centre de l'affiche
 const LOGO_SIZE = 90; // largeur du logo (px, repère de la page)
@@ -817,7 +832,9 @@ function drawFooterNote() {
 
 // Chaque champ est centré dans sa zone de colonnes (TEXT_SLOTS) et son bloc
 // de lignes est centré verticalement sur l'affiche.
-const POSTER_LINE_HEIGHT = 1.6; // interligne fixe des deux textes Nord Mono (× leur taille)
+const POSTER_LINE_HEIGHT = 1.6; // interligne fixe des deux textes latéraux (× leur taille)
+const sideFontSelect = document.getElementById("sideFontSelect");
+const DEFAULT_SIDE_FONT = sideFontSelect.value;
 
 function drawPosterLines() {
   sctx.fillStyle = "#000000";
@@ -825,14 +842,21 @@ function drawPosterLines() {
   sctx.lineJoin = "round";
   sctx.textAlign = "center";
   sctx.textBaseline = "top";
-  sctx.font = `${posterFontSize}px "Nord Mono", serif`;
+  sctx.font = `${posterFontSize}px "${sideFontSelect.value}", "Nord Regular", serif`;
   const spacing = posterFontSize * letterSpacingEm;
   sctx.letterSpacing = `${spacing}px`;
 
   const lineHeight = posterFontSize * POSTER_LINE_HEIGHT;
   // le canvas ajoute aussi l'espacement après la dernière lettre : on décale
   // d'un demi-espacement pour que le mot reste centré dans sa zone
+  const cap = sctx.measureText("N"); // le logo prend la hauteur des capitales du texte
   const drawLine = (line, x, y) => {
+    if (isWordmark(line)) {
+      const k = (cap.actualBoundingBoxAscent + cap.actualBoundingBoxDescent) / (WORDMARK.capBottom - WORDMARK.capTop);
+      const top = y - cap.actualBoundingBoxAscent - WORDMARK.capTop * k;
+      sctx.drawImage(wordmarkImg, x - (WORDMARK.w * k) / 2, top, WORDMARK.w * k, WORDMARK.h * k);
+      return;
+    }
     sctx.fillText(line, x + spacing / 2, y);
   };
 
@@ -1232,6 +1256,7 @@ resetBtn.addEventListener("click", () => {
   bigText = DEFAULT_BIG_TEXT;
   bigTextInput.value = DEFAULT_BIG_TEXT;
   bigFontSelect.value = DEFAULT_BIG_FONT;
+  sideFontSelect.value = DEFAULT_SIDE_FONT;
 
   posterFontSize = DEFAULT_FONT_SIZE;
   fontSizeSlider.value = DEFAULT_FONT_SIZE;
