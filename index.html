@@ -135,7 +135,7 @@ const TOOLS = [
   { seal: 5, dossier: "type-flyer", nom: "Type flyer", kind: "Poster", desc: "A title from margin to margin, a middle line and a footer: flat black and white, or pressed into a steel plate.", out: "PNG", fmt: "4:5 · 9:16 · 1:1 · A4" },
   { dossier: "technical-draw", nom: "Technical draw", kind: "Loop", desc: "A network of labels, a field of stream lines or a weather radar sweeping a storm, always moving.", out: "PNG · MP4", fmt: "4:5 · 9:16 · 1:1 · A4" },
   { dossier: "brand-assets", nom: "Brand assets", kind: "Library", lib: true, desc: "Every file of the identity, sorted as in the ASSETS folder.", out: "Original files", fmt: "PNG · JPG · MP4 · TTF" },
-  { dossier: "logo-charter", nom: "Logo charter", kind: "Charter", lib: true, desc: "Brand sheets for the logo: scale, clear space, variants, construction, colourways and a store poster.", out: "PNG · MP4", fmt: "A4 · 1:1 · 4:5 · 9:16" },
+  { dossier: "logo-charter", nom: "Logo charter", kind: "Charter", lib: true, desc: "Brand sheets for the logo: scale, clear space, variants, construction, colourways and a store poster.", out: "PNG", fmt: "A4 · 1:1 · 4:5 · 9:16 · 16:9" },
 ];
 const pad2 = (n) => String(n).padStart(2, "0");
 const N_TOOLS = TOOLS.filter((t) => !t.lib).length;
